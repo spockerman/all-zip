@@ -55,23 +55,26 @@ public class GeoController {
     }
 
     /**
-     * @param location       ponto encontrado e a precisão (MANUAL, ADDRESS, INTERPOLATED, STREET, ZIP_CODE)
+     * @param location       ponto encontrado e a precisão (MANUAL, ADDRESS, INTERPOLATED, STREET, ZIP_CODE);
+     *                       {@code address.location} traz o mesmo ponto
      * @param distanceMeters só na reversa: distância até o ponto pedido
      */
     public record GeocodedResponse(String number, ZipCodeResponse.Location location, Long distanceMeters,
                                    ZipCodeResponse address) {
         static GeocodedResponse from(GeocodedAddress g) {
             var precision = g.precision();
-            return new GeocodedResponse(g.number(),
-                    new ZipCodeResponse.Location(g.location().latitude(), g.location().longitude(), precision.name(),
-                            switch (precision) {
-                                case ADDRESS, INTERPOLATED, STREET -> "CNEFE";
-                                case MANUAL -> "MANUAL";
-                                case ZIP_CODE -> g.address().locationSource() == null ? null
-                                        : g.address().locationSource().name();
-                            }),
+            var found = new ZipCodeResponse.Location(g.location().latitude(), g.location().longitude(),
+                    precision.name(),
+                    switch (precision) {
+                        case ADDRESS, INTERPOLATED, STREET -> "CNEFE";
+                        case MANUAL -> "MANUAL";
+                        case ZIP_CODE -> g.address().locationSource() == null ? null
+                                : g.address().locationSource().name();
+                    });
+            // O endereço devolvido leva o ponto encontrado, não o centro do CEP, para não haver duas coordenadas.
+            return new GeocodedResponse(g.number(), found,
                     g.distanceMeters() == null ? null : Math.round(g.distanceMeters()),
-                    ZipCodeResponse.from(g.address()));
+                    ZipCodeResponse.from(g.address()).withLocation(found));
         }
     }
 

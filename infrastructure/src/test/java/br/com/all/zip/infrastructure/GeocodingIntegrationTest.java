@@ -96,6 +96,9 @@ class GeocodingIntegrationTest {
                 .andExpect(jsonPath("$.location.source").value("CNEFE"))
                 .andExpect(jsonPath("$.location.latitude").value(closeTo(-23.53001, 0.00001)))
                 .andExpect(jsonPath("$.address.zipCode").value("06010-010"))
+                .andExpect(jsonPath("$.address.location.precision").value("ADDRESS"))
+                .andExpect(jsonPath("$.address.location.source").value("CNEFE"))
+                .andExpect(jsonPath("$.address.location.latitude").value(closeTo(-23.53001, 0.00001)))
                 .andExpect(jsonPath("$.distanceMeters").doesNotExist());
     }
 
@@ -125,7 +128,9 @@ class GeocodingIntegrationTest {
 
         mvc.perform(get("/api/v1/geocode").param("zipCode", "06010-010").param("number", "100"))
                 .andExpect(jsonPath("$.location.precision").value("MANUAL"))
-                .andExpect(jsonPath("$.location.latitude").value(-23.6));
+                .andExpect(jsonPath("$.location.latitude").value(-23.6))
+                .andExpect(jsonPath("$.address.location.precision").value("MANUAL"))
+                .andExpect(jsonPath("$.address.location.latitude").value(-23.6));
     }
 
     @Test
