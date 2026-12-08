@@ -36,7 +36,7 @@ public class AddressMapper {
         entity.setPostalCode(address.getPostalCode());
         entity.setLatitude(address.getLatitude());
         entity.setLongitude(address.getLongitude());
-        entity.setDdd(address.getDdd());
+        entity.setDdd(address.getDdd() == null || address.getDdd().isBlank() ? null : Integer.valueOf(address.getDdd().trim()));
 
         return entity;
     }
@@ -71,7 +71,7 @@ public class AddressMapper {
                 entity.getPostalCode(),
                 entity.getLatitude(),
                 entity.getLongitude(),
-                entity.getDdd()
+                entity.getDdd() == null ? null : String.valueOf(entity.getDdd())
         );
     }
 }

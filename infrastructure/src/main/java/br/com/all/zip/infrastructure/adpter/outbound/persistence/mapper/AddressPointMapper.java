@@ -7,6 +7,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 @Component
@@ -31,8 +32,8 @@ public class AddressPointMapper {
         entity.setComplement(address.getComplement());
         entity.setReferenceNote(address.getReferenceNote());
         entity.setPostalCode(address.getPostalCode());
-        entity.setLatitude(address.getLatitude());
-        entity.setLongitude(address.getLongitude());
+        entity.setLatitude(toDecimal(address.getLatitude()));
+        entity.setLongitude(toDecimal(address.getLongitude()));
         entity.setCreatedAt(address.getCreatedAt());
         entity.setUpdatedAt(address.getUpdatedAt());
 
@@ -56,11 +57,19 @@ public class AddressPointMapper {
                 entity.getComplement(),
                 entity.getReferenceNote(),
                 entity.getPostalCode(),
-                entity.getLatitude(),
-                entity.getLongitude(),
+                toText(entity.getLatitude()),
+                toText(entity.getLongitude()),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );
 
+    }
+
+    private static BigDecimal toDecimal(String value) {
+        return value == null || value.isBlank() ? null : new BigDecimal(value.trim());
+    }
+
+    private static String toText(BigDecimal value) {
+        return value == null ? null : value.toPlainString();
     }
 }

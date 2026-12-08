@@ -30,7 +30,7 @@ public class JpaAddressEntity {
     private String longitude;
 
     @Column(name = "ddd")
-    private String ddd;
+    private Integer ddd;
 
     public Integer getId() {
         return id;
@@ -79,10 +79,10 @@ public class JpaAddressEntity {
     public void setLongitude(String longitude) {
         this.longitude = longitude;
     }
-    public String getDdd() {
+    public Integer getDdd() {
         return ddd;
     }
-    public void setDdd(String ddd) {
+    public void setDdd(Integer ddd) {
         this.ddd = ddd;
     }
 }

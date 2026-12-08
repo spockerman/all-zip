@@ -14,13 +14,14 @@ O projeto adota rigorosamente a **Arquitetura Hexagonal** (*Ports and Adapters*)
 
 ## 🚀 Tecnologias Integradas
 
-A stack de tecnologia adotada é composta por padrão de mercado atual:
-- **Linguagem**: Java 21
-- **Gerenciador de Build**: Maven
-- **Framework Principal**: Spring Boot 3.2 (embutido com servidor **Undertow**)
-- **Banco de Dados**: MariaDB 11.4 (Containerizado via Docker)
-- **Persistência / Migrações**: Spring Data JPA & Flyway
-- **Integração Externa HTTP**: Spring WebFlux (utilizado estritamente para requisições reativas ao integrador externo)
+Mesma stack do ecitizen (plataforma de serviços compartilhados):
+- **Linguagem**: Java 25 LTS
+- **Framework**: Spring Boot 4.1 (Tomcat)
+- **Banco de Dados**: PostgreSQL 18 com PostGIS (container `postgis/postgis:18-3.6`)
+- **Persistência / Migrações**: Spring Data JPA e Flyway (`infrastructure/src/main/resources/db/migration`)
+- **Integração Externa HTTP**: `RestClient` do Spring para o ViaCEP
+- **Build**: Maven com wrapper (`./mvnw`)
+- **Testes**: JUnit 5, Testcontainers (PostGIS real), ArchUnit e JaCoCo com cobertura mínima de 80%
 
 ## 📦 Principais Funcionalidades
 
@@ -31,11 +32,24 @@ A stack de tecnologia adotada é composta por padrão de mercado atual:
 - **Integração e Fallback (ViaCEP)**: Integração com provedor público para recuperar e atualizar informações de CEPs não resolvidos localmente.
 - **Reconciliação e Cadastros (Address Point)**: Políticas de conflito de logradouros para validar dados recebidos versus a base de dados interna, e registro de novos pontos de referência.
 
-## 🐳 Como rodar a Infraestrutura Local
+## 🐳 Como rodar localmente
 
-O projeto conta com um ambiente `docker-compose.yml` simples e pré-configurado contendo todo o script DDL e os dados estáticos necessários (cidades e estados) para popular o MariaDB provido.
+Pré-requisitos: JDK 25, Docker e Git LFS.
 
 ```bash
-# Sobe o banco de dados MariaDB com os scripts executando a porta 3308
-docker-compose up -d
+cp .env.example .env              # ajuste a senha do banco
+git lfs pull                      # baixa a carga de CEPs (86 MB)
+docker compose up -d postgres     # PostgreSQL + PostGIS na porta 5433
+./mvnw install -DskipTests          # instala os módulos
+./mvnw -pl infrastructure spring-boot:run   # API na porta 8084; o Flyway cria as tabelas
+scripts/load-seed.sh              # carrega estados, cidades, bairros e CEPs (rodar uma vez)
 ```
+
+Portas: API **8084** e PostgreSQL **5433**, escolhidas para não conflitar com o kerberos
+(8080 a 8082) e com o ecitizen (8083 e 5432).
+
+```bash
+./mvnw verify    # build, testes (precisa do Docker) e cobertura
+```
+
+A evolução planejada do serviço está em `docs/specs/SPEC — Evolução do all-zip para a plataforma.md`.
