@@ -36,6 +36,10 @@ services:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-production}
       DATABASE_HOST: postgres
       DATABASE_PORT: "5432"
+      # O token traz o issuer público (localhost:8080); as chaves vêm do Keycloak do kerberos pelo host.
+      ALL_ZIP_JWK_SET_URI: ${ALL_ZIP_JWK_SET_URI:-http://host.docker.internal:8080/realms/plataforma/protocol/openid-connect/certs}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8084:8084"
     volumes:

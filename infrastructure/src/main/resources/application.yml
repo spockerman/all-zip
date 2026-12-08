@@ -48,6 +48,12 @@ info:
     data-source: IBGE, CNEFE 2022; base legada de CEPs; ViaCEP
 
 all-zip:
+  # Token das contas de serviço do kerberos (realm plataforma). Valores do ambiente local; em
+  # produção vêm de ALL_ZIP_JWT_ISSUER, ALL_ZIP_JWK_SET_URI e ALL_ZIP_JWT_AUDIENCE.
+  security:
+    issuer: ${ALL_ZIP_JWT_ISSUER:http://localhost:8080/realms/plataforma}
+    jwk-set-uri: ${ALL_ZIP_JWK_SET_URI:${all-zip.security.issuer}/protocol/openid-connect/certs}
+    audience: ${ALL_ZIP_JWT_AUDIENCE:all-zip-api}
   viacep:
     base-url: https://viacep.com.br/ws
     timeout: 3s

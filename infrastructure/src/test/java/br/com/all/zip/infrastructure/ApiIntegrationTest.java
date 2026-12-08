@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = Main.class)
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
-@Import(PostgisTestcontainer.class)
+@Import({PostgisTestcontainer.class, ServiceTokenMockMvc.class})
 @Sql(scripts = "/seed-osasco.sql")
 @Sql(statements = "TRUNCATE address_numbers, address_points, zip_codes, legacy_address_searchs, districts, cities, states",
         executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
@@ -301,7 +301,8 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.status").value("UP"));
         mvc.perform(get("/actuator/info"))
                 .andExpect(jsonPath("$.app.name").value("all-zip"));
+        // Outros endpoints do actuator não são expostos nem liberados pela segurança.
         mvc.perform(get("/actuator/env"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
     }
 }
