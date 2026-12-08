@@ -29,6 +29,11 @@ public record ZipCodeResponse(
     public record Location(BigDecimal latitude, BigDecimal longitude, String precision, String source) {
     }
 
+    ZipCodeResponse withLocation(Location newLocation) {
+        return new ZipCodeResponse(zipCode, street, streetDetail, streetSource, district, city, state, ddd,
+                newLocation);
+    }
+
     static ZipCodeResponse from(ZipCodeAddress a) {
         return new ZipCodeResponse(
                 a.zipCode().formatted(),
