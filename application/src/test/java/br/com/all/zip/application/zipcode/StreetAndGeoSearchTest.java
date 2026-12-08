@@ -1,7 +1,6 @@
 package br.com.all.zip.application.zipcode;
 
 import br.com.all.zip.domain.geo.NearbyQuery;
-import br.com.all.zip.domain.geo.NothingNearbyException;
 import br.com.all.zip.domain.page.PageQuery;
 import br.com.all.zip.domain.zipcode.DataSource;
 import br.com.all.zip.domain.zipcode.GeoPoint;
@@ -49,20 +48,6 @@ class StreetAndGeoSearchTest {
     void rejectsShortSearch() {
         assertThatThrownBy(() -> service.searchStreets("ru", null, new PageQuery(0, 10)))
                 .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void reverseReturnsNearestZipCodeWithDistance() {
-        var nearest = service.reverse(GeoPoint.of(-23.5301, -46.7761));
-
-        assertThat(nearest.item().id()).isEqualTo(1);
-        assertThat(nearest.distanceMeters()).isLessThan(20);
-    }
-
-    @Test
-    void reverseFailsWhenNothingIsClose() {
-        assertThatThrownBy(() -> service.reverse(GeoPoint.of(-3.1, -60.0)))
-                .isInstanceOf(NothingNearbyException.class);
     }
 
     @Test

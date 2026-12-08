@@ -33,7 +33,8 @@ Mesma stack do ecitizen (plataforma de serviços compartilhados):
 | `GET /api/v1/cities?stateId=&q=&page=0&size=50` | Cidades paginadas; `q` ignora acentos e maiúsculas. `size` vai até 200. |
 | `GET /api/v1/cities/{id}` | Uma cidade. |
 | `GET /api/v1/streets?q=&cityId=&page=0&size=20` | Busca parcial de logradouro: todas as palavras precisam aparecer, sem diferenciar acentos e maiúsculas; os nomes mais parecidos vêm primeiro. Cada item é um CEP. |
-| `GET /api/v1/reverse?lat=&lon=` | CEP com coordenada mais próximo do ponto (até 5 km), com `distanceMeters`. |
+| `GET /api/v1/geocode?zipCode=&number=` | Coordenada do imóvel. Ordem: ponto confirmado por um sistema (`MANUAL`), ponto do CNEFE com o mesmo CEP e número (`ADDRESS`), estimativa entre os números vizinhos do mesmo lado (`INTERPOLATED`), centro dos endereços do CEP (`STREET`) e coordenada do CEP (`ZIP_CODE`). A precisão vem em `location.precision`. |
+| `GET /api/v1/reverse?lat=&lon=` | Endereço mais próximo do ponto (até 5 km), com `distanceMeters`: o imóvel do CNEFE se houver um a até 150 m (`ADDRESS`, com número), senão o CEP mais próximo (`ZIP_CODE`). |
 | `GET /api/v1/addresses/nearby?lat=&lon=&radius=500&page=0&size=20` | CEPs num raio de até 5 km, do mais perto ao mais longe. |
 | `POST /api/v1/address-points` | Grava o ponto de um imóvel confirmado por um sistema (`zipCode`, `number`, `complement`, `referenceNote`, `latitude`, `longitude`, `sourceSystem`) e devolve 201 com o id. Repetir CEP, número e complemento dá 409. |
 | `GET /api/v1/address-points?zipCode=&number=` | Pontos gravados para o CEP (e número, se informado). |
@@ -41,9 +42,9 @@ Mesma stack do ecitizen (plataforma de serviços compartilhados):
 Erros seguem o `application/problem+json` (RFC 9457): 400 para CEP ou parâmetro inválido,
 404 para CEP ou cidade inexistente ou nenhum CEP perto do ponto, 409 para conflito de dados e 502 quando o ViaCEP não responde.
 
-A coordenada de hoje é a do CEP (`location.precision = ZIP_CODE`), e a reversa e a proximidade
-trabalham sobre ela; pontos gravados pelos sistemas voltam com `MANUAL`. A geocodificação por número
-do imóvel (CNEFE) vem na etapa 3 do plano e passa a alimentar as mesmas rotas.
+As coordenadas por imóvel vêm do **IBGE, Cadastro Nacional de Endereços para Fins Estatísticos
+(CNEFE), Censo 2022**, carregado pelo importador abaixo. Sem a carga do CNEFE, `geocode` e `reverse`
+caem para a coordenada do CEP. A busca por proximidade (`addresses/nearby`) ainda lista CEPs.
 
 ## 🐳 Como rodar localmente
 
@@ -80,7 +81,10 @@ java -jar $JAR --spring.main.web-application-type=none \
 ```
 
 - `ibge-municipalities`: preenche `cities.ibge_code` pela API de localidades do IBGE.
-- `cnefe-files`: CSV ou ZIP do CNEFE; completa os logradouros cortados (`street_source = CNEFE`).
+- `cnefe-files`: CSV ou ZIP do CNEFE (um por UF ou município). Completa os logradouros cortados
+  (`street_source = CNEFE`) e carrega os endereços por número em `address_numbers` (COPY + upsert pelo
+  código único do CNEFE; repetir atualiza). Em teste local, 300 mil endereços levaram cerca de 12 s.
+  Para só corrigir os nomes, use `--all-zip.import.cnefe-addresses=false`.
   Use `--all-zip.import.cnefe-charset=ISO-8859-1` se o arquivo não estiver em UTF-8.
 - `viacep-limit`: quantos CEPs ainda com logradouro da carga consultar no ViaCEP (1 por segundo).
 

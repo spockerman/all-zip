@@ -41,7 +41,7 @@ if [ "$count" != "0" ]; then
     echo "A base já tem dados ($count estados). Use --force para recarregar." >&2
     exit 1
   fi
-  "${PSQL[@]}" -c "TRUNCATE address_points, zip_codes, legacy_address_searchs, districts, cities, states"
+  "${PSQL[@]}" -c "TRUNCATE address_numbers, address_points, zip_codes, legacy_address_searchs, districts, cities, states"
 fi
 
 convert() {

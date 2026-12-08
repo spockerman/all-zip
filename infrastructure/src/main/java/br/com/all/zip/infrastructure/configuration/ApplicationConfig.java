@@ -1,10 +1,13 @@
 package br.com.all.zip.infrastructure.configuration;
 
+import br.com.all.zip.application.addressnumber.AddressNumberApplicationService;
 import br.com.all.zip.application.addresspoint.AddressPointApplicationService;
+import br.com.all.zip.application.geocoding.GeocodingApplicationService;
 import br.com.all.zip.application.city.CityApplicationService;
 import br.com.all.zip.application.state.StateApplicationService;
 import br.com.all.zip.application.zipcode.Pause;
 import br.com.all.zip.application.zipcode.ZipCodeApplicationService;
+import br.com.all.zip.domain.addressnumber.AddressNumberRepository;
 import br.com.all.zip.domain.addresspoint.AddressPointRepository;
 import br.com.all.zip.domain.cities.CityRepository;
 import br.com.all.zip.domain.cities.MunicipalityCatalogPort;
@@ -49,6 +52,18 @@ public class ApplicationConfig {
     public AddressPointApplicationService addressPointApplicationService(AddressPointRepository repository,
                                                                          ZipCodeRepository zipCodes) {
         return new AddressPointApplicationService(repository, zipCodes);
+    }
+
+    @Bean
+    public AddressNumberApplicationService addressNumberApplicationService(AddressNumberRepository repository) {
+        return new AddressNumberApplicationService(repository);
+    }
+
+    @Bean
+    public GeocodingApplicationService geocodingApplicationService(ZipCodeRepository zipCodes,
+                                                                   AddressNumberRepository addressNumbers,
+                                                                   AddressPointRepository addressPoints) {
+        return new GeocodingApplicationService(zipCodes, addressNumbers, addressPoints);
     }
 
     static Pause sleeper(Duration pause) {

@@ -1,5 +1,6 @@
 package br.com.all.zip.infrastructure.adapter.in.web;
 
+import br.com.all.zip.domain.addressnumber.LocationNotFoundException;
 import br.com.all.zip.domain.exception.CityNotFoundException;
 import br.com.all.zip.domain.exception.StateNotFoundException;
 import br.com.all.zip.domain.geo.NothingNearbyException;
@@ -22,7 +23,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 public class ApiExceptionHandler {
 
     @ExceptionHandler({ZipCodeNotFoundException.class, CityNotFoundException.class, StateNotFoundException.class,
-            NothingNearbyException.class})
+            NothingNearbyException.class, LocationNotFoundException.class})
     ProblemDetail notFound(RuntimeException e) {
         return problem(HttpStatus.NOT_FOUND, "Not found", e.getMessage());
     }

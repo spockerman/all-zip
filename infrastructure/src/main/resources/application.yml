@@ -39,5 +39,6 @@ all-zip:
   import:
     ibge-municipalities: false
     cnefe-files: []
+    cnefe-addresses: true
     cnefe-charset: UTF-8
     viacep-limit: 0
