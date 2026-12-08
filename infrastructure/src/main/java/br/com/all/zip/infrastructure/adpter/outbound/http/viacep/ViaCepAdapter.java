@@ -2,19 +2,17 @@ package br.com.all.zip.infrastructure.adpter.outbound.http.viacep;
 
 import br.com.all.zip.domain.viaCep.ViaCepAddress;
 import br.com.all.zip.domain.viaCep.ViaCepLookupPort;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.client.WebClient;
-
-import java.time.Duration;
+import org.springframework.web.client.RestClient;
 
 
 @Component
 public class ViaCepAdapter implements ViaCepLookupPort {
-    private final WebClient client;
+    private final RestClient client;
 
-
-    public ViaCepAdapter(WebClient.Builder builder) {
-        this.client = builder.baseUrl("https://viacep.com.br/ws").build();
+    public ViaCepAdapter(@Qualifier("viaCepRestClient") RestClient client) {
+        this.client = client;
     }
 
     @Override
@@ -27,8 +25,7 @@ public class ViaCepAdapter implements ViaCepLookupPort {
         var dto = client.get()
                 .uri("/{sanitized}/json/", sanitized)
                 .retrieve()
-                .bodyToMono(ViaCepAddressResponse.class)
-                .block(Duration.ofSeconds(3));
+                .body(ViaCepAddressResponse.class);
 
         if (dto == null || Boolean.TRUE.equals(dto.erro())) {
             throw new IllegalArgumentException("Zip code not found: " + cep);

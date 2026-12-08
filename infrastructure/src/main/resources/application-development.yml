@@ -1,13 +1,3 @@
-mariadb:
-  username: root
-  password: rootpwd
-  database: zipcode
-  host: localhost
-  port: 3308
-
-server:
-  port: 8181
-  undertow:
-    threads:
-      worker: 34
-      io: 2
+spring:
+  jpa:
+    show-sql: true

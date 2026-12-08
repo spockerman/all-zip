@@ -1,5 +1,6 @@
 package br.com.all.zip.infrastructure.adpter.outbound.persistence.entity;
 
+import java.math.BigDecimal;
 import jakarta.persistence.*;
 
 import java.util.Date;
@@ -28,10 +29,10 @@ public class JpaAddressPointEntity {
     private String postalCode;
 
     @Column(name = "latitude")
-    private String latitude;
+    private BigDecimal latitude;
 
     @Column(name = "longitude")
-    private String longitude;
+    private BigDecimal longitude;
 
     @Column(name = "created_at")
     private Date createdAt;
@@ -63,11 +64,11 @@ public class JpaAddressPointEntity {
         return postalCode;
     }
 
-    public String getLatitude() {
+    public BigDecimal getLatitude() {
         return latitude;
     }
 
-    public String getLongitude() {
+    public BigDecimal getLongitude() {
         return longitude;
     }
 
@@ -103,11 +104,11 @@ public class JpaAddressPointEntity {
         this.postalCode = postalCode;
     }
 
-    public void setLatitude(String latitude) {
+    public void setLatitude(BigDecimal latitude) {
         this.latitude = latitude;
     }
 
-    public void setLongitude(String longitude) {
+    public void setLongitude(BigDecimal longitude) {
         this.longitude = longitude;
     }
 
