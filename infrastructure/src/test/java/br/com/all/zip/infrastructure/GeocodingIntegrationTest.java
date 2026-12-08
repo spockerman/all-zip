@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = Main.class)
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
-@Import(PostgisTestcontainer.class)
+@Import({PostgisTestcontainer.class, ServiceTokenMockMvc.class})
 @Sql(scripts = "/seed-osasco.sql")
 @Sql(statements = "TRUNCATE address_numbers, address_points, zip_codes, legacy_address_searchs, districts, cities, states",
         executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)

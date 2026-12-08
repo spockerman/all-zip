@@ -22,6 +22,8 @@ geoposicionamento (`ecitizen/docs/specs/SPEC — Uso de base de endereços no eC
 | 08/12/2026 | Não existe cópia do arquivo original de CEPs com acentos: os logradouros serão recarregados do CNEFE, com o ViaCEP para os CEPs que o CNEFE não cobrir |
 | 08/12/2026 | A stack do all-zip será alinhada à do ecitizen (seção 5) |
 | 08/12/2026 | Portas locais: Postgres do all-zip fora da porta padrão, na **5433**; API na **8084** |
+| 08/12/2026 | Autenticação pelo kerberos feita agora (etapa 5), pedido do Sandro |
+| 08/12/2026 | CEPs do CNEFE que não existem na base serão criados a partir do CNEFE (Z13 da spec do ecitizen) |
 
 ## 3. Escopo
 
@@ -219,13 +221,18 @@ Status: implementada (perfis `local`, `test`, `production`; `compose.yaml` com P
 - `compose.yaml` com Postgres/PostGIS e a API; README com subida, carga e portas (P15).
 - Health check (`/actuator/health`) para os outros sistemas.
 
-## 9. Etapa 5: autenticação (só com pedido)
+## 9. Etapa 5: autenticação
 
-Proposta: cada sistema consumidor tem uma conta de serviço (`<sistema>-svc`) no kerberos,
-obtém token por client credentials e o all-zip valida o JWT como resource server, com
-escopo de leitura e outro de escrita (`address-points`). Exige decidir em qual realm ficam
-as contas de serviço (realm próprio do all-zip ou o realm `plataforma`) e um ADR no
-kerberos. Até lá, o all-zip roda só em rede interna.
+Status: implementada em 08/12/2026, junto com o PR do kerberos que cadastra o all-zip (ADR 0005 do
+kerberos).
+
+- Cada sistema consumidor tem uma conta de serviço `<sistema>-svc` no realm `plataforma` do
+  kerberos e obtém token por client credentials. O primeiro é o `ecitizen-svc`.
+- O all-zip valida o JWT como resource server: issuer do realm `plataforma`, audience
+  `all-zip-api`, assinatura pelas chaves públicas do Keycloak.
+- Roles do client `all-zip-api`: `read` (todas as consultas) e `write` (`address-points` e
+  `reconcile`). Sem token: 401; sem a role: 403. Health e info abertos.
+- Configuração por `ALL_ZIP_JWT_ISSUER`, `ALL_ZIP_JWK_SET_URI` e `ALL_ZIP_JWT_AUDIENCE`.
 
 ## 10. Testes
 
@@ -245,8 +252,8 @@ kerberos. Até lá, o all-zip roda só em rede interna.
 | A2 | Onde o all-zip roda em produção e com quanto disco? O Brasil inteiro passa de 100 milhões de linhas | Definir junto com a produção do kerberos (AWS Lightsail) |
 | A3 | Portas locais | **Decidido** em 08/12/2026: Postgres 5433, API 8084 |
 | A4 | Como atualizar a base quando sair um CNEFE novo ou quando o ViaCEP divergir? | Reimportar por UF com o mesmo comando idempotente |
-| A5 | Quem pode gravar `address_point` e como evitar ponto errado? | Só sistemas autenticados (etapa 5); guardar `source_system` |
-| A6 | Realm das contas de serviço (etapa 5) | Decidir no kerberos, com ADR |
+| A5 | Quem pode gravar `address_point` e como evitar ponto errado? | **Implementado**: só contas de serviço com a role `write`; `source_system` guardado |
+| A6 | Realm das contas de serviço (etapa 5) | **Decidido**: realm `plataforma` (ADR 0005 do kerberos) |
 
 ## 12. Ordem
 

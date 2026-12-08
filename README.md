@@ -39,6 +39,33 @@ Mesma stack do ecitizen (plataforma de serviços compartilhados):
 | `POST /api/v1/address-points` | Grava o ponto de um imóvel confirmado por um sistema (`zipCode`, `number`, `complement`, `referenceNote`, `latitude`, `longitude`, `sourceSystem`) e devolve 201 com o id. Repetir CEP, número e complemento dá 409. |
 | `GET /api/v1/address-points?zipCode=&number=` | Pontos gravados para o CEP (e número, se informado). |
 
+### Autenticação
+
+Toda rota `/api/v1` exige um token do **kerberos** (Keycloak central), emitido para uma conta de
+serviço do sistema que chama (client credentials, realm `plataforma`, ADR 0005 do kerberos).
+O token precisa ter o audience `all-zip-api` e as roles do client `all-zip-api`:
+
+| Role | Libera |
+|---|---|
+| `read` | todas as consultas (`GET`) |
+| `write` | `POST /api/v1/address-points` e `POST /api/v1/zip-codes/{cep}/reconcile` |
+
+Sem token: 401. Token sem a role: 403. `/actuator/health` e `/actuator/info` ficam abertos.
+
+```bash
+# Com o kerberos no ar (cd ../kerberos && docker compose up -d --build terraform mailpit),
+# o segredo da conta ecitizen-svc (gerado pelo Keycloak) sai do Terraform do kerberos:
+(cd ../kerberos && docker compose run --rm terraform "terraform output -raw ecitizen_all_zip_env")
+# Com ALL_ZIP_CLIENT_SECRET daquela saída:
+TOKEN=$(curl -s -d grant_type=client_credentials -d client_id=ecitizen-svc \
+  -d client_secret="$ALL_ZIP_CLIENT_SECRET" \
+  http://localhost:8080/realms/plataforma/protocol/openid-connect/token | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" 'localhost:8084/api/v1/geocode?zipCode=06010010&number=100'
+```
+
+Para outro sistema chamar o all-zip, acrescente-o em `consumers` no
+`infra/terraform/envs/local/all-zip.tf` do kerberos.
+
 Erros seguem o `application/problem+json` (RFC 9457): 400 para CEP ou parâmetro inválido,
 404 para CEP ou cidade inexistente ou nenhum CEP perto do ponto, 409 para conflito de dados e 502 quando o ViaCEP não responde.
 
