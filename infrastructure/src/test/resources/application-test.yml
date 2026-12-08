@@ -1,0 +1,9 @@
+# Testes: banco do Testcontainers (@ServiceConnection) e sem espera entre consultas ao ViaCEP.
+all-zip:
+  viacep:
+    batch-pause: 0s
+
+logging:
+  level:
+    root: WARN
+    br.com.all.zip: INFO

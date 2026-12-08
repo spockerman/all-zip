@@ -55,9 +55,36 @@ cp .env.example .env              # ajuste a senha do banco
 git lfs pull                      # baixa a carga de CEPs (86 MB)
 docker compose up -d postgres     # PostgreSQL + PostGIS na porta 5433
 ./mvnw install -DskipTests          # instala os módulos
-./mvnw -pl infrastructure spring-boot:run   # API na porta 8084; o Flyway cria as tabelas
+SPRING_PROFILES_ACTIVE=local ./mvnw -pl infrastructure spring-boot:run   # API na 8084; o Flyway cria as tabelas
 scripts/load-seed.sh              # carrega estados, cidades, bairros e CEPs (rodar uma vez)
 ```
+
+Ou tudo em containers (a imagem da API é construída a partir do código):
+
+```bash
+docker compose up -d --build      # PostgreSQL + API; a API espera o banco ficar pronto
+scripts/load-seed.sh              # na primeira vez
+curl localhost:8084/actuator/health
+```
+
+### Perfis
+
+| Perfil | Uso |
+|---|---|
+| `local` | desenvolvimento: SQL no log, detalhes no health check |
+| `test` | testes automatizados (ativado pelos próprios testes) |
+| `production` | imagem Docker e servidores: porta por `SERVER_PORT` (padrão 8084), sem detalhes no health check |
+
+O perfil vem de `SPRING_PROFILES_ACTIVE`; a imagem Docker usa `production`. Credenciais só por
+variável de ambiente ou pelo `.env` (nunca no repositório): `POSTGRES_DB`, `POSTGRES_USER`,
+`POSTGRES_PASSWORD`, `DATABASE_HOST`, `DATABASE_PORT` (ou `DATABASE_NAME`, `DATABASE_USER`,
+`DATABASE_PASSWORD`).
+
+### Health check
+
+Para os outros sistemas e para o Docker: `GET /actuator/health` (geral, inclui o banco),
+`/actuator/health/readiness` e `/actuator/health/liveness`. `GET /actuator/info` traz nome e fontes
+de dados. Nenhum outro endpoint do actuator é exposto.
 
 Portas: API **8084** e PostgreSQL **5433**, escolhidas para não conflitar com o kerberos
 (8080 a 8082) e com o ecitizen (8083 e 5432).
@@ -70,6 +97,15 @@ Portas: API **8084** e PostgreSQL **5433**, escolhidas para não conflitar com o
 
 Corrigem a carga legada: códigos IBGE das cidades e nomes de logradouro cortados no primeiro acento.
 Precisam de acesso à internet (IBGE e ViaCEP) e dos arquivos do CNEFE 2022 baixados do site do IBGE.
+
+Com a imagem Docker, coloque os arquivos em `./data` (montada em `/data`, fora do Git):
+
+```bash
+docker compose run --rm api --spring.main.web-application-type=none \
+  --all-zip.import.ibge-municipalities=true --all-zip.import.cnefe-files=/data/35_SP.zip
+```
+
+Ou pelo jar:
 
 ```bash
 ./mvnw -q install -DskipTests
