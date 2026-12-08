@@ -149,8 +149,18 @@ java -jar $JAR --spring.main.web-application-type=none \
   código único do CNEFE; repetir atualiza). Em teste local, 300 mil endereços levaram cerca de 12 s.
   Para só corrigir os nomes, use `--all-zip.import.cnefe-addresses=false`.
   Use `--all-zip.import.cnefe-charset=ISO-8859-1` se o arquivo não estiver em UTF-8.
+- `cnefe-zip-codes`: cria os CEPs que aparecem nos endereços do CNEFE mas não existem na base
+  (logradouro e cidade mais frequentes, coordenada no centro dos endereços, DDD dos outros CEPs da
+  cidade, sem bairro, porque o CNEFE não informa o bairro). Roda sozinho depois de carregar endereços do CNEFE;
+  `=true` roda sem arquivos, com os endereços já carregados; `=false` desliga. Repetir não duplica.
 - `viacep-limit`: quantos CEPs ainda com logradouro da carga consultar no ViaCEP (1 por segundo).
 
 As três podem ser usadas juntas ou separadas, e repetir não estraga o que já foi corrigido.
+
+Para só criar os CEPs a partir dos endereços já carregados:
+
+```bash
+docker compose run --rm api --spring.main.web-application-type=none --all-zip.import.cnefe-zip-codes=true
+```
 
 A evolução planejada do serviço está em `docs/specs/SPEC — Evolução do all-zip para a plataforma.md`.

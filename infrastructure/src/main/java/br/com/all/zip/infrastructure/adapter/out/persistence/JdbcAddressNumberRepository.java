@@ -2,6 +2,7 @@ package br.com.all.zip.infrastructure.adapter.out.persistence;
 
 import br.com.all.zip.domain.addressnumber.AddressNumberRepository;
 import br.com.all.zip.domain.addressnumber.CnefeAddress;
+import br.com.all.zip.domain.addressnumber.CnefeZipCodeSummary;
 import br.com.all.zip.domain.addressnumber.NumberedAddress;
 import br.com.all.zip.domain.addressnumber.NumberedPoint;
 import br.com.all.zip.domain.geo.Located;
@@ -19,7 +20,10 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -107,6 +111,64 @@ public class JdbcAddressNumberRepository implements AddressNumberRepository {
     /** Campo CSV entre aspas; vazio vira NULL no COPY. */
     private static String field(String value) {
         return value == null || value.isEmpty() ? "" : '"' + value.replace("\"", "\"\"") + '"';
+    }
+
+    @Override
+    public List<ZipCode> findZipCodesMissingFromBase() {
+        return jdbc.sql("""
+                        SELECT DISTINCT a.zip_code
+                        FROM address_numbers a
+                        WHERE NOT EXISTS (SELECT 1 FROM zip_codes z WHERE z.code = a.zip_code)
+                        ORDER BY a.zip_code
+                        """)
+                .query((rs, n) -> new ZipCode(rs.getString("zip_code")))
+                .list();
+    }
+
+    @Override
+    public List<CnefeZipCodeSummary> summarize(Collection<ZipCode> zipCodes) {
+        if (zipCodes.isEmpty()) {
+            return List.of();
+        }
+        var codes = zipCodes.stream().map(ZipCode::digits).toList();
+        Map<String, Map<String, Integer>> streets = new HashMap<>();
+        jdbc.sql("""
+                        SELECT zip_code, street_full, count(*) AS total
+                        FROM address_numbers WHERE zip_code IN (:codes)
+                        GROUP BY zip_code, street_full
+                        """)
+                .param("codes", codes)
+                .query(rs -> {
+                    streets.computeIfAbsent(rs.getString("zip_code"), k -> new HashMap<>())
+                            .put(rs.getString("street_full"), rs.getInt("total"));
+                });
+        Map<String, Integer> cities = new HashMap<>();
+        jdbc.sql("""
+                        SELECT DISTINCT ON (zip_code) zip_code, city_id
+                        FROM address_numbers WHERE zip_code IN (:codes) AND city_id IS NOT NULL
+                        GROUP BY zip_code, city_id
+                        ORDER BY zip_code, count(*) DESC, city_id
+                        """)
+                .param("codes", codes)
+                .query(rs -> {
+                    cities.put(rs.getString("zip_code"), rs.getInt("city_id"));
+                });
+        Map<String, GeoPoint> centers = new HashMap<>();
+        jdbc.sql("""
+                        SELECT zip_code, ST_Y(c) AS latitude, ST_X(c) AS longitude
+                        FROM (SELECT zip_code,
+                                     ST_Centroid(coalesce(ST_Collect(location::geometry) FILTER (WHERE geo_level <= 4),
+                                                          ST_Collect(location::geometry))) AS c
+                              FROM address_numbers WHERE zip_code IN (:codes)
+                              GROUP BY zip_code) t
+                        WHERE c IS NOT NULL
+                        """)
+                .param("codes", codes)
+                .query(rs -> {
+                    centers.put(rs.getString("zip_code"), point(rs, 0));
+                });
+        return codes.stream().map(code -> new CnefeZipCodeSummary(new ZipCode(code), cities.get(code),
+                streets.getOrDefault(code, Map.of()), centers.get(code))).toList();
     }
 
     @Override

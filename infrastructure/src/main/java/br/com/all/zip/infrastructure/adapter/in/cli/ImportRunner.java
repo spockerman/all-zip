@@ -1,5 +1,6 @@
 package br.com.all.zip.infrastructure.adapter.in.cli;
 
+import br.com.all.zip.application.addressnumber.port.in.CreateZipCodesFromCnefeUseCase;
 import br.com.all.zip.application.addressnumber.port.in.ImportCnefeAddressesUseCase;
 import br.com.all.zip.application.city.port.in.ImportMunicipalityCodesUseCase;
 import br.com.all.zip.application.zipcode.port.in.ReconcileLegacyStreetsWithViaCepUseCase;
@@ -16,7 +17,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Roda as importações pedidas por propriedade (all-zip.import.*) e encerra a aplicação.
- * Ordem: municípios do IBGE, logradouros e endereços do CNEFE, ViaCEP para o que sobrar.
+ * Ordem: municípios do IBGE, logradouros e endereços do CNEFE, CEPs que só existem no CNEFE,
+ * ViaCEP para o que sobrar.
  */
 @Component
 public class ImportRunner implements ApplicationRunner {
@@ -28,6 +30,7 @@ public class ImportRunner implements ApplicationRunner {
     private final RepairStreetsFromCnefeUseCase repairStreets;
     private final ReconcileLegacyStreetsWithViaCepUseCase reconcileWithViaCep;
     private final ImportCnefeAddressesUseCase importAddresses;
+    private final CreateZipCodesFromCnefeUseCase createZipCodes;
     private final ConfigurableApplicationContext context;
     private final Runnable exit;
 
@@ -35,20 +38,24 @@ public class ImportRunner implements ApplicationRunner {
     public ImportRunner(ImportProperties properties, ImportMunicipalityCodesUseCase importMunicipalityCodes,
                         RepairStreetsFromCnefeUseCase repairStreets,
                         ReconcileLegacyStreetsWithViaCepUseCase reconcileWithViaCep,
-                        ImportCnefeAddressesUseCase importAddresses, ConfigurableApplicationContext context) {
-        this(properties, importMunicipalityCodes, repairStreets, reconcileWithViaCep, importAddresses, context,
+                        ImportCnefeAddressesUseCase importAddresses, CreateZipCodesFromCnefeUseCase createZipCodes,
+                        ConfigurableApplicationContext context) {
+        this(properties, importMunicipalityCodes, repairStreets, reconcileWithViaCep, importAddresses, createZipCodes,
+                context,
                 () -> System.exit(SpringApplication.exit(context, () -> 0)));
     }
 
     ImportRunner(ImportProperties properties, ImportMunicipalityCodesUseCase importMunicipalityCodes,
                  RepairStreetsFromCnefeUseCase repairStreets,
                  ReconcileLegacyStreetsWithViaCepUseCase reconcileWithViaCep,
-                 ImportCnefeAddressesUseCase importAddresses, ConfigurableApplicationContext context, Runnable exit) {
+                 ImportCnefeAddressesUseCase importAddresses, CreateZipCodesFromCnefeUseCase createZipCodes,
+                 ConfigurableApplicationContext context, Runnable exit) {
         this.properties = properties;
         this.importMunicipalityCodes = importMunicipalityCodes;
         this.repairStreets = repairStreets;
         this.reconcileWithViaCep = reconcileWithViaCep;
         this.importAddresses = importAddresses;
+        this.createZipCodes = createZipCodes;
         this.context = context;
         this.exit = exit;
     }
@@ -81,6 +88,11 @@ public class ImportRunner implements ApplicationRunner {
                             file.getFileName(), report.saved(), report.atBuilding(), report.withNumber());
                 }
             }
+        }
+        if (properties.createZipCodesFromCnefe()) {
+            var report = createZipCodes.createMissingZipCodes();
+            log.info("CNEFE: {} CEPs fora da base, {} criados, {} sem cidade ligada, {} sem logradouro",
+                    report.missing(), report.created(), report.withoutCity(), report.withoutStreet());
         }
         if (properties.viacepLimit() > 0) {
             var report = reconcileWithViaCep.reconcile(properties.viacepLimit());

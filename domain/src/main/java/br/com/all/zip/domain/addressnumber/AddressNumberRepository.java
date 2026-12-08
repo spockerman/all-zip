@@ -4,6 +4,7 @@ import br.com.all.zip.domain.geo.Located;
 import br.com.all.zip.domain.zipcode.GeoPoint;
 import br.com.all.zip.domain.zipcode.ZipCode;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,6 +24,12 @@ public interface AddressNumberRepository {
 
     /** Endereço com número mais próximo, cujo CEP existe na base, até a distância máxima. */
     Optional<Located<NumberedAddress>> findNearest(GeoPoint point, int maxDistanceMeters);
+
+    /** CEPs que aparecem nos endereços do CNEFE e não existem na base de CEPs, em ordem. */
+    List<ZipCode> findZipCodesMissingFromBase();
+
+    /** Resumo dos endereços de cada CEP pedido (cidade, logradouros e centro). */
+    List<CnefeZipCodeSummary> summarize(Collection<ZipCode> zipCodes);
 
     record Neighbors(Optional<NumberedPoint> lower, Optional<NumberedPoint> upper) {
     }

@@ -20,6 +20,9 @@ public interface ZipCodeRepository {
 
     void updateStreet(Integer id, String street, String streetDetail, DataSource source);
 
+    /** Cria os CEPs que ainda não existem; o DDD vem dos outros CEPs da cidade. Devolve quantos criou. */
+    int insertNew(List<NewZipCode> zipCodes);
+
     /** Logradouros que contêm todas as palavras, os mais parecidos com o texto primeiro. */
     PageResult<ZipCodeAddress> searchStreets(StreetQuery query, PageQuery page);
 
