@@ -53,15 +53,18 @@ O token precisa ter o audience `all-zip-api` e as roles do client `all-zip-api`:
 Sem token: 401. Token sem a role: 403. `/actuator/health` e `/actuator/info` ficam abertos.
 
 ```bash
-# Com o kerberos no ar (cd ../kerberos && docker compose up -d --build terraform mailpit):
+# Com o kerberos no ar (cd ../kerberos && docker compose up -d --build terraform mailpit),
+# o segredo da conta ecitizen-svc (gerado pelo Keycloak) sai do Terraform do kerberos:
+(cd ../kerberos && docker compose run --rm terraform "terraform output -raw ecitizen_all_zip_env")
+# Com ALL_ZIP_CLIENT_SECRET daquela saída:
 TOKEN=$(curl -s -d grant_type=client_credentials -d client_id=ecitizen-svc \
-  -d client_secret=segredo-local-ecitizen-all-zip \
+  -d client_secret="$ALL_ZIP_CLIENT_SECRET" \
   http://localhost:8080/realms/plataforma/protocol/openid-connect/token | jq -r .access_token)
 curl -H "Authorization: Bearer $TOKEN" 'localhost:8084/api/v1/geocode?zipCode=06010010&number=100'
 ```
 
-O segredo acima é só do ambiente local. Para outro sistema chamar o all-zip, acrescente-o em
-`consumers` no `infra/terraform/envs/local/all-zip.tf` do kerberos.
+Para outro sistema chamar o all-zip, acrescente-o em `consumers` no
+`infra/terraform/envs/local/all-zip.tf` do kerberos.
 
 Erros seguem o `application/problem+json` (RFC 9457): 400 para CEP ou parâmetro inválido,
 404 para CEP ou cidade inexistente ou nenhum CEP perto do ponto, 409 para conflito de dados e 502 quando o ViaCEP não responde.
