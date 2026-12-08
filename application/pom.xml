@@ -10,20 +10,12 @@
     </parent>
 
     <artifactId>application</artifactId>
-    <description>Casos de uso do all-zip.</description>
+    <description>Casos de uso do all-zip. Sem framework: o wiring fica em infrastructure.</description>
 
     <dependencies>
         <dependency>
             <groupId>br.com.all</groupId>
             <artifactId>domain</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework</groupId>
-            <artifactId>spring-context</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework</groupId>
-            <artifactId>spring-tx</artifactId>
         </dependency>
 
         <dependency>

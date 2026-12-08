@@ -33,14 +33,20 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAPackage("br.com.all.zip.infrastructure..");
 
     @ArchTest
-    static final ArchRule controllersDependOnUseCasesNotServices = noClasses()
-            .that().resideInAPackage("br.com.all.zip.infrastructure.adpter.inbound..")
-            .should().dependOnClassesThat().resideInAPackage("br.com.all.zip.application..service..")
-            .because("controllers falam com os casos de uso (port de entrada)");
+    static final ArchRule inboundAdaptersDependOnUseCasesNotServices = noClasses()
+            .that().resideInAPackage("br.com.all.zip.infrastructure.adapter.in..")
+            .should().dependOnClassesThat().haveSimpleNameEndingWith("ApplicationService")
+            .because("controllers e o importador falam com os casos de uso (port de entrada)");
 
     @ArchTest
-    static final ArchRule jpaEntitiesStayInPersistence = noClasses()
-            .that().resideOutsideOfPackage("br.com.all.zip.infrastructure.adpter.outbound.persistence..")
-            .should().dependOnClassesThat().resideInAPackage(
-                    "br.com.all.zip.infrastructure.adpter.outbound.persistence.entity..");
+    static final ArchRule applicationDoesNotDependOnFrameworks = noClasses()
+            .that().resideInAPackage("br.com.all.zip.application..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    "org.springframework..", "jakarta..", "com.fasterxml.jackson..", "tools.jackson..")
+            .because("os casos de uso são ligados no composition root (ApplicationConfig)");
+
+    @ArchTest
+    static final ArchRule inboundDoesNotUseOutboundAdaptersExceptReaders = noClasses()
+            .that().resideInAPackage("br.com.all.zip.infrastructure.adapter.in.web..")
+            .should().dependOnClassesThat().resideInAPackage("br.com.all.zip.infrastructure.adapter.out..");
 }
