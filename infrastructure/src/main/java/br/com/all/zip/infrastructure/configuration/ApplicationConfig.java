@@ -55,8 +55,9 @@ public class ApplicationConfig {
     }
 
     @Bean
-    public AddressNumberApplicationService addressNumberApplicationService(AddressNumberRepository repository) {
-        return new AddressNumberApplicationService(repository);
+    public AddressNumberApplicationService addressNumberApplicationService(AddressNumberRepository repository,
+                                                                           ZipCodeRepository zipCodes) {
+        return new AddressNumberApplicationService(repository, zipCodes, new StreetNameRepair());
     }
 
     @Bean

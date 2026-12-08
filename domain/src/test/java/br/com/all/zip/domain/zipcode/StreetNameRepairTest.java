@@ -60,4 +60,14 @@ class StreetNameRepairTest {
         assertThat(repair.repair(null, Map.of("RUA A", 1))).isEmpty();
         assertThat(repair.repair("Rua", null)).isEmpty();
     }
+
+    @Test
+    void mostFrequentNameInTheUsualCase() {
+        var repair = new StreetNameRepair();
+        assertThat(repair.mostFrequent(java.util.Map.of("RUA DA PRAÇA", 3, "TRAVESSA NOVA", 1)))
+                .contains("Rua da Praça");
+        assertThat(repair.mostFrequent(java.util.Map.of("RUA BETA", 2, "RUA ALFA", 2))).contains("Rua Alfa");
+        assertThat(repair.mostFrequent(java.util.Map.of(" ", 5))).isEmpty();
+        assertThat(repair.mostFrequent(null)).isEmpty();
+    }
 }

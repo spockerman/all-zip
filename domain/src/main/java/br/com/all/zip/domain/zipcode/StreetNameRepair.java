@@ -63,6 +63,18 @@ public final class StreetNameRepair {
                 .map(e -> new Result(restore(legacy, e.getKey().strip()), Kind.TRUNCATION_FIXED));
     }
 
+    /** Logradouro mais frequente entre os candidatos, na caixa usual; empate vai para a ordem alfabética. */
+    public Optional<String> mostFrequent(Map<String, Integer> candidates) {
+        if (candidates == null) {
+            return Optional.empty();
+        }
+        return candidates.entrySet().stream()
+                .filter(e -> e.getKey() != null && !e.getKey().isBlank())
+                .max(Map.Entry.<String, Integer>comparingByValue()
+                        .thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
+                .map(e -> caseLike(e.getKey()));
+    }
+
     /**
      * Nome do CNEFE em caixa mista é usado como está. Em maiúsculas, mantém o trecho da carga
      * (que já tem a caixa usual) e completa com o restante convertido.

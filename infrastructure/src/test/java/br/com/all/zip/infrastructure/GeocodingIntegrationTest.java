@@ -2,6 +2,8 @@ package br.com.all.zip.infrastructure;
 
 import br.com.all.zip.Main;
 import br.com.all.zip.application.addressnumber.CnefeAddressImportReport;
+import br.com.all.zip.application.addressnumber.NewZipCodesReport;
+import br.com.all.zip.application.addressnumber.port.in.CreateZipCodesFromCnefeUseCase;
 import br.com.all.zip.application.addressnumber.port.in.ImportCnefeAddressesUseCase;
 import br.com.all.zip.domain.viaCep.ViaCepLookupPort;
 import br.com.all.zip.infrastructure.adapter.out.cnefe.CnefeCsvReader;
@@ -51,6 +53,9 @@ class GeocodingIntegrationTest {
     @Autowired
     private ImportCnefeAddressesUseCase importAddresses;
 
+    @Autowired
+    private CreateZipCodesFromCnefeUseCase createZipCodes;
+
     @MockitoBean
     private ViaCepLookupPort viaCep;
 
@@ -62,6 +67,31 @@ class GeocodingIntegrationTest {
         try (var addresses = new CnefeCsvReader(StandardCharsets.UTF_8).readAddresses(file)) {
             report = importAddresses.importAddresses(addresses);
         }
+    }
+
+    @Test
+    void zipCodesThatOnlyExistInCnefeAreCreatedOnce() throws Exception {
+        assertThat(createZipCodes.createMissingZipCodes()).isEqualTo(new NewZipCodesReport(1, 0, 1, 0));
+
+        jdbc.sql("UPDATE cities SET ibge_code = '3534401' WHERE id = 9924").update();
+        var file = Path.of(getClass().getResource("/cnefe-osasco.csv").toURI());
+        try (var addresses = new CnefeCsvReader(StandardCharsets.UTF_8).readAddresses(file)) {
+            importAddresses.importAddresses(addresses);
+        }
+        assertThat(createZipCodes.createMissingZipCodes()).isEqualTo(new NewZipCodesReport(1, 1, 0, 0));
+        assertThat(createZipCodes.createMissingZipCodes()).isEqualTo(new NewZipCodesReport(0, 0, 0, 0));
+
+        mvc.perform(get("/api/v1/zip-codes/99999999"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.street").value("Rua Fora da Base"))
+                .andExpect(jsonPath("$.streetSource").value("CNEFE"))
+                .andExpect(jsonPath("$.district").doesNotExist())
+                .andExpect(jsonPath("$.city.name").value("Osasco"))
+                .andExpect(jsonPath("$.ddd").value(11))
+                .andExpect(jsonPath("$.location.source").value("CNEFE"))
+                .andExpect(jsonPath("$.location.latitude").value(closeTo(-23.54, 0.00001)));
+        mvc.perform(get("/api/v1/geocode").param("zipCode", "99999999").param("number", "10"))
+                .andExpect(jsonPath("$.location.precision").value("ADDRESS"));
     }
 
     @Test

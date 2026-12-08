@@ -6,6 +6,7 @@ import br.com.all.zip.domain.page.PageQuery;
 import br.com.all.zip.domain.page.PageResult;
 import br.com.all.zip.domain.zipcode.DataSource;
 import br.com.all.zip.domain.zipcode.GeoPoint;
+import br.com.all.zip.domain.zipcode.NewZipCode;
 import br.com.all.zip.domain.zipcode.StreetQuery;
 import br.com.all.zip.domain.zipcode.ZipCode;
 import br.com.all.zip.domain.zipcode.ZipCodeAddress;
@@ -21,7 +22,25 @@ import java.util.TreeMap;
 public class InMemoryZipCodeRepository implements ZipCodeRepository {
 
     final Map<String, ZipCodeAddress> byCode = new TreeMap<>();
+    public final List<NewZipCode> inserted = new java.util.ArrayList<>();
     int updates;
+
+    public boolean contains(ZipCode zipCode) {
+        return byCode.containsKey(zipCode.digits())
+                || inserted.stream().anyMatch(z -> z.zipCode().equals(zipCode));
+    }
+
+    @Override
+    public int insertNew(List<NewZipCode> zipCodes) {
+        int created = 0;
+        for (var zipCode : zipCodes) {
+            if (!contains(zipCode.zipCode())) {
+                inserted.add(zipCode);
+                created++;
+            }
+        }
+        return created;
+    }
 
     public InMemoryZipCodeRepository add(ZipCodeAddress address) {
         byCode.put(address.zipCode().digits(), address);

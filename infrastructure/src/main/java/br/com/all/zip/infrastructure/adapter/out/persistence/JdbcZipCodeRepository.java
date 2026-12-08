@@ -6,6 +6,7 @@ import br.com.all.zip.domain.page.PageQuery;
 import br.com.all.zip.domain.page.PageResult;
 import br.com.all.zip.domain.zipcode.DataSource;
 import br.com.all.zip.domain.zipcode.GeoPoint;
+import br.com.all.zip.domain.zipcode.NewZipCode;
 import br.com.all.zip.domain.zipcode.StreetQuery;
 import br.com.all.zip.domain.zipcode.ZipCode;
 import br.com.all.zip.domain.zipcode.ZipCodeAddress;
@@ -91,6 +92,30 @@ public class JdbcZipCodeRepository implements ZipCodeRepository {
                 .param("source", source.name())
                 .param("id", id)
                 .update();
+    }
+
+    @Override
+    public int insertNew(List<NewZipCode> zipCodes) {
+        int created = 0;
+        for (var zipCode : zipCodes) {
+            created += jdbc.sql("""
+                            INSERT INTO zip_codes (code, street, street_source, city_id, ddd, location, location_source)
+                            VALUES (:code, :street, :source, :cityId,
+                                    (SELECT ddd FROM zip_codes WHERE city_id = :cityId AND ddd IS NOT NULL
+                                     GROUP BY ddd ORDER BY count(*) DESC, ddd LIMIT 1),
+                                    %s, :source)
+                            ON CONFLICT (code) DO NOTHING
+                            """.formatted(POINT))
+                    .param("code", zipCode.zipCode().digits())
+                    .param("street", zipCode.street().length() > 255 ? zipCode.street().substring(0, 255)
+                            : zipCode.street())
+                    .param("source", zipCode.source().name())
+                    .param("cityId", zipCode.cityId())
+                    .param("lat", zipCode.location().latitude())
+                    .param("lon", zipCode.location().longitude())
+                    .update();
+        }
+        return created;
     }
 
     @Override
