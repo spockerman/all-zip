@@ -20,8 +20,8 @@ if [ -f .env ]; then
   set +a
 fi
 
-DB_NAME="${DATABASE_NAME:-allzip}"
-DB_USER="${DATABASE_USER:-allzip}"
+DB_NAME="${POSTGRES_DB:-allzip}"
+DB_USER="${POSTGRES_USER:-allzip}"
 PSQL=(docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U "$DB_USER" -d "$DB_NAME")
 
 if head -c 200 initdb/05-address_searchs.sql | grep -q "git-lfs.github.com"; then

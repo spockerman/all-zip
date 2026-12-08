@@ -5,10 +5,9 @@ services:
     image: postgis/postgis:18-3.6
     container_name: all-zip-postgres
     restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${DATABASE_NAME:-allzip}
-      POSTGRES_USER: ${DATABASE_USER:-allzip}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?defina DATABASE_PASSWORD no .env}
+    # POSTGRES_DB, POSTGRES_USER e POSTGRES_PASSWORD vêm do .env
+    env_file:
+      - .env
     ports:
       - "5433:5432"
     volumes:
