@@ -21,6 +21,7 @@ geoposicionamento (`ecitizen/docs/specs/SPEC — Uso de base de endereços no eC
 | 08/12/2026 | A fonte das coordenadas por imóvel é o **CNEFE do Censo 2022 (IBGE)** |
 | 08/12/2026 | Não existe cópia do arquivo original de CEPs com acentos: os logradouros serão recarregados do CNEFE, com o ViaCEP para os CEPs que o CNEFE não cobrir |
 | 08/12/2026 | A stack do all-zip será alinhada à do ecitizen (seção 5) |
+| 08/12/2026 | Portas locais: Postgres do all-zip fora da porta padrão, na **5433**; API na **8084** |
 
 ## 3. Escopo
 
@@ -76,7 +77,7 @@ organização dos starters. Os módulos `domain`, `application` e `infrastructur
 O domínio deixa de importar Spring (P18): a política de reconciliação passa a ser criada no
 composition root.
 
-Porta local do Postgres do all-zip: **5433** (proposta; a 5432 é do ecitizen). Registrar em
+Porta local do Postgres do all-zip: **5433** (decidido; a 5432 é do ecitizen). Registrar em
 `ecitizen/docs/plataforma.md`.
 
 **Aceite:** `./mvnw verify` verde, ArchUnit impedindo framework no `domain`, API sobe no
@@ -208,7 +209,7 @@ CNEFE devolve o mesmo endereço.
 - Schema inteiro em migrations Flyway em `db/migration` (P10). Dados de referência
   pequenos (estados, cidades, bairros) em migration ou carga; CEPs e CNEFE por comando de
   carga.
-- Porta padrão da API fora das usadas pela plataforma. Proposta: **8084**, registrada em
+- Porta padrão da API fora das usadas pela plataforma: **8084** (decidido), registrada em
   `ecitizen/docs/plataforma.md` (P11).
 - `Main` sem `System.setProperty`; perfil por `SPRING_PROFILES_ACTIVE` (P12).
 - Perfis `local`, `test` e `production`, com o nome corrigido (P13).
@@ -240,7 +241,7 @@ kerberos. Até lá, o all-zip roda só em rede interna.
 |---|----------|----------|
 | A1 | Carga inicial: só SP ou o Brasil inteiro? | SP primeiro (Osasco e Barueri são os tenants de teste); Brasil quando o all-shop precisar |
 | A2 | Onde o all-zip roda em produção e com quanto disco? O Brasil inteiro passa de 100 milhões de linhas | Definir junto com a produção do kerberos (AWS Lightsail) |
-| A3 | Portas locais: Postgres 5433 e API 8084? | Sim |
+| A3 | Portas locais | **Decidido** em 08/12/2026: Postgres 5433, API 8084 |
 | A4 | Como atualizar a base quando sair um CNEFE novo ou quando o ViaCEP divergir? | Reimportar por UF com o mesmo comando idempotente |
 | A5 | Quem pode gravar `address_point` e como evitar ponto errado? | Só sistemas autenticados (etapa 5); guardar `source_system` |
 | A6 | Realm das contas de serviço (etapa 5) | Decidir no kerberos, com ADR |
