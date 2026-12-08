@@ -1,7 +1,12 @@
 package br.com.all.zip.infrastructure.adapter.out.persistence;
 
+import br.com.all.zip.domain.geo.Located;
+import br.com.all.zip.domain.geo.NearbyQuery;
+import br.com.all.zip.domain.page.PageQuery;
+import br.com.all.zip.domain.page.PageResult;
 import br.com.all.zip.domain.zipcode.DataSource;
 import br.com.all.zip.domain.zipcode.GeoPoint;
+import br.com.all.zip.domain.zipcode.StreetQuery;
 import br.com.all.zip.domain.zipcode.ZipCode;
 import br.com.all.zip.domain.zipcode.ZipCodeAddress;
 import br.com.all.zip.domain.zipcode.ZipCodeRepository;
@@ -11,8 +16,11 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -30,6 +38,12 @@ public class JdbcZipCodeRepository implements ZipCodeRepository {
             LEFT JOIN states s ON s.id = c.state_id
             LEFT JOIN districts d ON d.id = z.district_id
             """;
+
+    /** Ponto pedido, nos parâmetros :lat e :lon. */
+    static final String POINT = "ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography";
+
+    private static final String SELECT_WITH_DISTANCE = SELECT.replace("\nFROM zip_codes z",
+            ",\n       ST_Distance(z.location, " + POINT + ") AS distance_m\nFROM zip_codes z");
 
     private final JdbcClient jdbc;
 
@@ -77,6 +91,70 @@ public class JdbcZipCodeRepository implements ZipCodeRepository {
                 .param("source", source.name())
                 .param("id", id)
                 .update();
+    }
+
+    @Override
+    public PageResult<ZipCodeAddress> searchStreets(StreetQuery query, PageQuery page) {
+        var conditions = new ArrayList<String>();
+        Map<String, Object> params = new LinkedHashMap<>();
+        for (int i = 0; i < query.terms().size(); i++) {
+            conditions.add("search_text(z.street) LIKE :t" + i);
+            params.put("t" + i, "%" + query.terms().get(i) + "%");
+        }
+        if (query.cityId() != null) {
+            conditions.add("z.city_id = :cityId");
+            params.put("cityId", query.cityId());
+        }
+        var where = " WHERE " + String.join(" AND ", conditions);
+        var total = jdbc.sql("SELECT count(*) FROM zip_codes z" + where).params(params).query(Long.class).single();
+        var items = jdbc.sql(SELECT + where
+                        + " ORDER BY similarity(search_text(z.street), :text) DESC, z.street, z.code"
+                        + " LIMIT :limit OFFSET :offset")
+                .params(params)
+                .param("text", String.join(" ", query.terms()))
+                .param("limit", page.size())
+                .param("offset", page.offset())
+                .query(JdbcZipCodeRepository::map)
+                .list();
+        return new PageResult<>(items, page.page(), page.size(), total);
+    }
+
+    @Override
+    public Optional<Located<ZipCodeAddress>> findNearest(GeoPoint point, int maxDistanceMeters) {
+        return jdbc.sql(SELECT_WITH_DISTANCE + """
+
+                         WHERE z.location IS NOT NULL AND ST_DWithin(z.location, %s, :max)
+                         ORDER BY z.location <-> %s, z.code
+                         LIMIT 1""".formatted(POINT, POINT))
+                .param("lat", point.latitude())
+                .param("lon", point.longitude())
+                .param("max", maxDistanceMeters)
+                .query(JdbcZipCodeRepository::mapLocated)
+                .optional();
+    }
+
+    @Override
+    public PageResult<Located<ZipCodeAddress>> findNearby(NearbyQuery query, PageQuery page) {
+        var where = " WHERE z.location IS NOT NULL AND ST_DWithin(z.location, " + POINT + ", :radius)";
+        var center = query.center();
+        var total = jdbc.sql("SELECT count(*) FROM zip_codes z" + where)
+                .param("lat", center.latitude())
+                .param("lon", center.longitude())
+                .param("radius", query.radiusMeters())
+                .query(Long.class).single();
+        var items = jdbc.sql(SELECT_WITH_DISTANCE + where + " ORDER BY distance_m, z.code LIMIT :limit OFFSET :offset")
+                .param("lat", center.latitude())
+                .param("lon", center.longitude())
+                .param("radius", query.radiusMeters())
+                .param("limit", page.size())
+                .param("offset", page.offset())
+                .query(JdbcZipCodeRepository::mapLocated)
+                .list();
+        return new PageResult<>(items, page.page(), page.size(), total);
+    }
+
+    private static Located<ZipCodeAddress> mapLocated(ResultSet rs, int rowNum) throws SQLException {
+        return new Located<>(map(rs, rowNum), rs.getDouble("distance_m"));
     }
 
     private static ZipCodeAddress map(ResultSet rs, int rowNum) throws SQLException {

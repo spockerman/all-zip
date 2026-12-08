@@ -1,22 +1,29 @@
 package br.com.all.zip.application.zipcode;
 
+import br.com.all.zip.domain.geo.Located;
+import br.com.all.zip.domain.geo.NearbyQuery;
+import br.com.all.zip.domain.page.PageQuery;
+import br.com.all.zip.domain.page.PageResult;
 import br.com.all.zip.domain.zipcode.DataSource;
+import br.com.all.zip.domain.zipcode.GeoPoint;
+import br.com.all.zip.domain.zipcode.StreetQuery;
 import br.com.all.zip.domain.zipcode.ZipCode;
 import br.com.all.zip.domain.zipcode.ZipCodeAddress;
 import br.com.all.zip.domain.zipcode.ZipCodeRepository;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 
-class InMemoryZipCodeRepository implements ZipCodeRepository {
+public class InMemoryZipCodeRepository implements ZipCodeRepository {
 
     final Map<String, ZipCodeAddress> byCode = new TreeMap<>();
     int updates;
 
-    InMemoryZipCodeRepository add(ZipCodeAddress address) {
+    public InMemoryZipCodeRepository add(ZipCodeAddress address) {
         byCode.put(address.zipCode().digits(), address);
         return this;
     }
@@ -41,5 +48,37 @@ class InMemoryZipCodeRepository implements ZipCodeRepository {
     public void updateStreet(Integer id, String street, String streetDetail, DataSource source) {
         updates++;
         byCode.replaceAll((code, a) -> a.id().equals(id) ? a.withStreet(street, streetDetail, source) : a);
+    }
+
+    @Override
+    public PageResult<ZipCodeAddress> searchStreets(StreetQuery query, PageQuery page) {
+        var matches = byCode.values().stream()
+                .filter(a -> query.cityId() == null || query.cityId().equals(a.city().id()))
+                .filter(a -> query.terms().stream().allMatch(t -> StreetQuery.normalize(a.street()).contains(t)))
+                .sorted(Comparator.comparing(ZipCodeAddress::street))
+                .toList();
+        return page(matches, page);
+    }
+
+    @Override
+    public Optional<Located<ZipCodeAddress>> findNearest(GeoPoint point, int maxDistanceMeters) {
+        return located(point).filter(l -> l.distanceMeters() <= maxDistanceMeters).findFirst();
+    }
+
+    @Override
+    public PageResult<Located<ZipCodeAddress>> findNearby(NearbyQuery query, PageQuery page) {
+        return page(located(query.center()).filter(l -> l.distanceMeters() <= query.radiusMeters()).toList(), page);
+    }
+
+    private java.util.stream.Stream<Located<ZipCodeAddress>> located(GeoPoint point) {
+        return byCode.values().stream()
+                .filter(a -> a.location() != null)
+                .map(a -> new Located<>(a, a.location().distanceMeters(point)))
+                .sorted(Comparator.comparingDouble(Located::distanceMeters));
+    }
+
+    private static <T> PageResult<T> page(List<T> all, PageQuery page) {
+        var items = all.stream().skip(page.offset()).limit(page.size()).toList();
+        return new PageResult<>(items, page.page(), page.size(), all.size());
     }
 }

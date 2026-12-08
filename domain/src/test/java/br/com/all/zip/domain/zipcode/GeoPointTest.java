@@ -32,4 +32,12 @@ class GeoPointTest {
         assertThatThrownBy(() -> GeoPoint.of(0, 180.1)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new GeoPoint(null, BigDecimal.ONE)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void distanceInMeters() {
+        var se = GeoPoint.of(-23.550520, -46.633308);
+        var osasco = GeoPoint.of(-23.532900, -46.791800);
+        org.assertj.core.api.Assertions.assertThat(se.distanceMeters(osasco)).isBetween(16_000.0, 16_400.0);
+        org.assertj.core.api.Assertions.assertThat(se.distanceMeters(se)).isZero();
+    }
 }

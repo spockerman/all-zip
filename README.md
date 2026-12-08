@@ -32,13 +32,18 @@ Mesma stack do ecitizen (plataforma de serviços compartilhados):
 | `GET /api/v1/states` | Estados, com código IBGE. |
 | `GET /api/v1/cities?stateId=&q=&page=0&size=50` | Cidades paginadas; `q` ignora acentos e maiúsculas. `size` vai até 200. |
 | `GET /api/v1/cities/{id}` | Uma cidade. |
-| `POST /api/v1/address-points` | Grava um ponto (número, complemento, coordenada) ligado a um CEP. |
+| `GET /api/v1/streets?q=&cityId=&page=0&size=20` | Busca parcial de logradouro: todas as palavras precisam aparecer, sem diferenciar acentos e maiúsculas; os nomes mais parecidos vêm primeiro. Cada item é um CEP. |
+| `GET /api/v1/reverse?lat=&lon=` | CEP com coordenada mais próximo do ponto (até 5 km), com `distanceMeters`. |
+| `GET /api/v1/addresses/nearby?lat=&lon=&radius=500&page=0&size=20` | CEPs num raio de até 5 km, do mais perto ao mais longe. |
+| `POST /api/v1/address-points` | Grava o ponto de um imóvel confirmado por um sistema (`zipCode`, `number`, `complement`, `referenceNote`, `latitude`, `longitude`, `sourceSystem`) e devolve 201 com o id. Repetir CEP, número e complemento dá 409. |
+| `GET /api/v1/address-points?zipCode=&number=` | Pontos gravados para o CEP (e número, se informado). |
 
 Erros seguem o `application/problem+json` (RFC 9457): 400 para CEP ou parâmetro inválido,
-404 para CEP ou cidade inexistente, 409 para conflito de dados e 502 quando o ViaCEP não responde.
+404 para CEP ou cidade inexistente ou nenhum CEP perto do ponto, 409 para conflito de dados e 502 quando o ViaCEP não responde.
 
-A coordenada de hoje é a do CEP (`location.precision = ZIP_CODE`); a geocodificação por endereço
-vem na etapa 3 do plano.
+A coordenada de hoje é a do CEP (`location.precision = ZIP_CODE`), e a reversa e a proximidade
+trabalham sobre ela; pontos gravados pelos sistemas voltam com `MANUAL`. A geocodificação por número
+do imóvel (CNEFE) vem na etapa 3 do plano e passa a alimentar as mesmas rotas.
 
 ## 🐳 Como rodar localmente
 

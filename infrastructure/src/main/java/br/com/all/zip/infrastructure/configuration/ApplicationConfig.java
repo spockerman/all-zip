@@ -5,7 +5,7 @@ import br.com.all.zip.application.city.CityApplicationService;
 import br.com.all.zip.application.state.StateApplicationService;
 import br.com.all.zip.application.zipcode.Pause;
 import br.com.all.zip.application.zipcode.ZipCodeApplicationService;
-import br.com.all.zip.domain.AddressPoint.AddressPointRepository;
+import br.com.all.zip.domain.addresspoint.AddressPointRepository;
 import br.com.all.zip.domain.cities.CityRepository;
 import br.com.all.zip.domain.cities.MunicipalityCatalogPort;
 import br.com.all.zip.domain.states.StateRepository;
@@ -46,8 +46,9 @@ public class ApplicationConfig {
     }
 
     @Bean
-    public AddressPointApplicationService addressPointApplicationService(AddressPointRepository repository) {
-        return new AddressPointApplicationService(repository);
+    public AddressPointApplicationService addressPointApplicationService(AddressPointRepository repository,
+                                                                         ZipCodeRepository zipCodes) {
+        return new AddressPointApplicationService(repository, zipCodes);
     }
 
     static Pause sleeper(Duration pause) {
