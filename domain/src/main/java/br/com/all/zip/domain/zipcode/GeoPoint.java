@@ -27,6 +27,18 @@ public record GeoPoint(BigDecimal latitude, BigDecimal longitude) {
         return new GeoPoint(BigDecimal.valueOf(latitude), BigDecimal.valueOf(longitude));
     }
 
+    private static final double EARTH_RADIUS_METERS = 6_371_008.8;
+
+    /** Distância aproximada em metros (fórmula de haversine, Terra esférica). */
+    public double distanceMeters(GeoPoint other) {
+        double lat1 = Math.toRadians(latitude.doubleValue());
+        double lat2 = Math.toRadians(other.latitude.doubleValue());
+        double dLat = lat2 - lat1;
+        double dLon = Math.toRadians(other.longitude.doubleValue() - longitude.doubleValue());
+        double h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(lat1) * Math.cos(lat2) * Math.pow(Math.sin(dLon / 2), 2);
+        return 2 * EARTH_RADIUS_METERS * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+
     /** Lê texto no formato da carga antiga; vazio ou inválido vira ausência de ponto. */
     public static Optional<GeoPoint> parse(String latitude, String longitude) {
         try {

@@ -5,5 +5,7 @@ package br.com.all.zip.domain.zipcode;
  */
 public enum LocationPrecision {
     /** Coordenada do CEP: trecho de rua ou rua inteira. */
-    ZIP_CODE
+    ZIP_CODE,
+    /** Ponto confirmado por um sistema consumidor (address point). */
+    MANUAL
 }

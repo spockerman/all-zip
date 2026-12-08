@@ -1,7 +1,8 @@
 package br.com.all.zip.application.addresspoint.port.in;
 
-import br.com.all.zip.domain.AddressPoint.AddressPoint;
+import br.com.all.zip.domain.addresspoint.AddressPoint;
+import br.com.all.zip.domain.addresspoint.NewAddressPoint;
 
 public interface SaveAddressPointUseCase {
-    void save(AddressPoint addressPoint);
+    AddressPoint save(NewAddressPoint point);
 }

@@ -1,15 +1,25 @@
 package br.com.all.zip.application.zipcode;
 
+import br.com.all.zip.application.zipcode.port.in.FindNearbyZipCodesUseCase;
 import br.com.all.zip.application.zipcode.port.in.FindZipCodeUseCase;
 import br.com.all.zip.application.zipcode.port.in.ReconcileLegacyStreetsWithViaCepUseCase;
 import br.com.all.zip.application.zipcode.port.in.ReconcileZipCodeWithViaCepUseCase;
 import br.com.all.zip.application.zipcode.port.in.RepairStreetsFromCnefeUseCase;
+import br.com.all.zip.application.zipcode.port.in.ReverseGeocodeUseCase;
+import br.com.all.zip.application.zipcode.port.in.SearchStreetsUseCase;
+import br.com.all.zip.domain.geo.Located;
+import br.com.all.zip.domain.geo.NearbyQuery;
+import br.com.all.zip.domain.geo.NothingNearbyException;
+import br.com.all.zip.domain.page.PageQuery;
+import br.com.all.zip.domain.page.PageResult;
 import br.com.all.zip.domain.viaCep.ViaCepAddress;
 import br.com.all.zip.domain.viaCep.ViaCepLookupPort;
 import br.com.all.zip.domain.viaCep.ViaCepUnavailableException;
 import br.com.all.zip.domain.zipcode.DataSource;
+import br.com.all.zip.domain.zipcode.GeoPoint;
 import br.com.all.zip.domain.zipcode.InvalidZipCodeException;
 import br.com.all.zip.domain.zipcode.StreetNameRepair;
+import br.com.all.zip.domain.zipcode.StreetQuery;
 import br.com.all.zip.domain.zipcode.StreetReconciliationPolicy;
 import br.com.all.zip.domain.zipcode.ZipCode;
 import br.com.all.zip.domain.zipcode.ZipCodeAddress;
@@ -26,9 +36,13 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class ZipCodeApplicationService implements FindZipCodeUseCase, ReconcileZipCodeWithViaCepUseCase,
-        RepairStreetsFromCnefeUseCase, ReconcileLegacyStreetsWithViaCepUseCase {
+        RepairStreetsFromCnefeUseCase, ReconcileLegacyStreetsWithViaCepUseCase, SearchStreetsUseCase,
+        ReverseGeocodeUseCase, FindNearbyZipCodesUseCase {
 
     static final int BATCH_SIZE = 1_000;
+
+    /** A reversa não devolve CEP mais longe que isto do ponto pedido. */
+    public static final int REVERSE_MAX_DISTANCE_METERS = NearbyQuery.MAX_RADIUS_METERS;
 
     private final ZipCodeRepository repository;
     private final ViaCepLookupPort viaCep;
@@ -50,6 +64,22 @@ public class ZipCodeApplicationService implements FindZipCodeUseCase, ReconcileZ
     public ZipCodeAddress find(String rawZipCode) {
         var zipCode = ZipCode.of(rawZipCode);
         return repository.findByZipCode(zipCode).orElseThrow(() -> new ZipCodeNotFoundException(zipCode));
+    }
+
+    @Override
+    public PageResult<ZipCodeAddress> searchStreets(String text, Integer cityId, PageQuery page) {
+        return repository.searchStreets(StreetQuery.of(text, cityId), page);
+    }
+
+    @Override
+    public Located<ZipCodeAddress> reverse(GeoPoint point) {
+        return repository.findNearest(point, REVERSE_MAX_DISTANCE_METERS)
+                .orElseThrow(() -> new NothingNearbyException(point, REVERSE_MAX_DISTANCE_METERS));
+    }
+
+    @Override
+    public PageResult<Located<ZipCodeAddress>> findNearby(NearbyQuery query, PageQuery page) {
+        return repository.findNearby(query, page);
     }
 
     @Override

@@ -1,6 +1,5 @@
 package br.com.all.zip.domain;
 
-import br.com.all.zip.domain.AddressPoint.AddressPoint;
 import br.com.all.zip.domain.exception.CityNotFoundException;
 import br.com.all.zip.domain.exception.StateNotFoundException;
 import br.com.all.zip.domain.viaCep.ViaCepAddress;
@@ -9,30 +8,9 @@ import br.com.all.zip.domain.zipcode.ZipCode;
 import br.com.all.zip.domain.zipcode.ZipCodeNotFoundException;
 import org.junit.jupiter.api.Test;
 
-import java.util.Date;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DomainModelTest {
-
-    @Test
-    void addressPointKeepsValues() {
-        var now = new Date();
-        var point = AddressPoint.with(1, 44276, "120", "casa 2", "portão azul", "06010-010",
-                "-23.529856", "-46.775200", now, now);
-        assertThat(point.getId()).isEqualTo(1);
-        assertThat(point.getAddressId()).isEqualTo(44276);
-        assertThat(point.getNumber()).isEqualTo("120");
-        assertThat(point.getComplement()).isEqualTo("casa 2");
-        assertThat(point.getReferenceNote()).isEqualTo("portão azul");
-        assertThat(point.getPostalCode()).isEqualTo("06010-010");
-        assertThat(point.getLatitude()).isEqualTo("-23.529856");
-        assertThat(point.getLongitude()).isEqualTo("-46.775200");
-        assertThat(point.getCreatedAt()).isEqualTo(now);
-        assertThat(point.getUpdatedAt()).isEqualTo(now);
-        assertThat(AddressPoint.newAddressPoint(null, 44276, "120", null, null, "06010-010",
-                null, null, now, now).getId()).isNull();
-    }
 
     @Test
     void viaCepAddressKeepsValues() {
