@@ -1,6 +1,6 @@
 # all-zip 🏢📍
 
-O **all-zip** é um serviço back-end construído em **Java 21** projetado para gerenciar e fornecer informações detalhadas de geolocalização e endereços no Brasil. O serviço atua consultando, armazenando e reconciliando CEPs, logradouros, bairros, cidades e estados.
+O **all-zip** é um serviço back-end construído em **Java 25** projetado para gerenciar e fornecer informações detalhadas de geolocalização e endereços no Brasil. O serviço atua consultando, armazenando e reconciliando CEPs, logradouros, bairros, cidades e estados.
 
 Além de contar com uma base de dados própria (relacional) alimentada nativamente via scripts de inicialização, a aplicação se integra com a API pública do **ViaCEP** atuando como mecanismo de consulta externa de resiliência e complemento.
 
@@ -8,9 +8,9 @@ Além de contar com uma base de dados própria (relacional) alimentada nativamen
 
 O projeto adota rigorosamente a **Arquitetura Hexagonal** (*Ports and Adapters*), isolando fortemente as regras de negócio de agentes e frameworks externos. Sua estrutura é separada em projetos independentes gerenciados via Maven (*multi-module*):
 
-1. **`domain`**: O núcleo da aplicação. Contém regras de negócio puras, entidades (`Address`, `City`, `State`), e as definições das interfaces de saída (*Ports*). Não possui nenhuma dependência de infraestrutura/framework.
+1. **`domain`**: O núcleo da aplicação. Contém regras de negócio puras, modelos (`ZipCode`, `ZipCodeAddress`, `GeoPoint`, `City`, `State`), e as definições das interfaces de saída (*Ports*). Não possui nenhuma dependência de infraestrutura/framework.
 2. **`application`**: Casos de uso e orquestração dos serviços (ex: buscar CEP, reconciliar endereço, encontrar logradouro). Liga o que o sistema quer fazer com as regras de negócio.
-3. **`infrastructure`**: Os adaptadores (*Adapters*) de entrada e saída, comunicando o domínio interno com o mundo externo através do Spring Boot (REST APIs), Banco de Dados (JPA/MariaDB) e chamadas API externas (ViaCEP).
+3. **`infrastructure`**: Os adaptadores (*Adapters*) de entrada e saída, comunicando o domínio interno com o mundo externo através do Spring Boot (REST APIs), Banco de Dados (JdbcClient/PostgreSQL + PostGIS) e chamadas API externas (ViaCEP).
 
 ## 🚀 Tecnologias Integradas
 
@@ -18,19 +18,27 @@ Mesma stack do ecitizen (plataforma de serviços compartilhados):
 - **Linguagem**: Java 25 LTS
 - **Framework**: Spring Boot 4.1 (Tomcat)
 - **Banco de Dados**: PostgreSQL 18 com PostGIS (container `postgis/postgis:18-3.6`)
-- **Persistência / Migrações**: Spring Data JPA e Flyway (`infrastructure/src/main/resources/db/migration`)
-- **Integração Externa HTTP**: `RestClient` do Spring para o ViaCEP
+- **Persistência / Migrações**: `JdbcClient` (SQL explícito, sem JPA) e Flyway (`infrastructure/src/main/resources/db/migration`)
+- **Integração Externa HTTP**: `RestClient` do Spring para o ViaCEP e a API de localidades do IBGE
 - **Build**: Maven com wrapper (`./mvnw`)
 - **Testes**: JUnit 5, Testcontainers (PostGIS real), ArchUnit e JaCoCo com cobertura mínima de 80%
 
-## 📦 Principais Funcionalidades
+## 📦 API (v1)
 
-- **Consultas Geográficas Básicas**: Listagem e buscas específicas de Estados e Cidades (`StateController` e `CityController`).
-- **Motor Base de Busca e CEPs**:
-  - Busca direta por código postal (`FindByZipCodeUseCase`).
-  - Consulta reversa ou parcial de logradouros.
-- **Integração e Fallback (ViaCEP)**: Integração com provedor público para recuperar e atualizar informações de CEPs não resolvidos localmente.
-- **Reconciliação e Cadastros (Address Point)**: Políticas de conflito de logradouros para validar dados recebidos versus a base de dados interna, e registro de novos pontos de referência.
+| Método e rota | O que faz |
+|---|---|
+| `GET /api/v1/zip-codes/{cep}` | Endereço do CEP (aceita `06010-030` ou `06010030`): logradouro, complemento, bairro, cidade com código IBGE, UF, DDD, coordenada e fontes. Só lê a base local. |
+| `POST /api/v1/zip-codes/{cep}/reconcile` | Consulta o ViaCEP e atualiza o logradouro do CEP quando for o caso. |
+| `GET /api/v1/states` | Estados, com código IBGE. |
+| `GET /api/v1/cities?stateId=&q=&page=0&size=50` | Cidades paginadas; `q` ignora acentos e maiúsculas. `size` vai até 200. |
+| `GET /api/v1/cities/{id}` | Uma cidade. |
+| `POST /api/v1/address-points` | Grava um ponto (número, complemento, coordenada) ligado a um CEP. |
+
+Erros seguem o `application/problem+json` (RFC 9457): 400 para CEP ou parâmetro inválido,
+404 para CEP ou cidade inexistente, 409 para conflito de dados e 502 quando o ViaCEP não responde.
+
+A coordenada de hoje é a do CEP (`location.precision = ZIP_CODE`); a geocodificação por endereço
+vem na etapa 3 do plano.
 
 ## 🐳 Como rodar localmente
 
@@ -51,5 +59,26 @@ Portas: API **8084** e PostgreSQL **5433**, escolhidas para não conflitar com o
 ```bash
 ./mvnw verify    # build, testes (precisa do Docker) e cobertura
 ```
+
+## 🔧 Importações (rodam uma vez e encerram)
+
+Corrigem a carga legada: códigos IBGE das cidades e nomes de logradouro cortados no primeiro acento.
+Precisam de acesso à internet (IBGE e ViaCEP) e dos arquivos do CNEFE 2022 baixados do site do IBGE.
+
+```bash
+./mvnw -q install -DskipTests
+JAR=infrastructure/target/infrastructure-1.0.0.jar
+java -jar $JAR --spring.main.web-application-type=none \
+  --all-zip.import.ibge-municipalities=true \
+  --all-zip.import.cnefe-files=/dados/cnefe/35_SP.zip,/dados/cnefe/33_RJ.zip \
+  --all-zip.import.viacep-limit=5000
+```
+
+- `ibge-municipalities`: preenche `cities.ibge_code` pela API de localidades do IBGE.
+- `cnefe-files`: CSV ou ZIP do CNEFE; completa os logradouros cortados (`street_source = CNEFE`).
+  Use `--all-zip.import.cnefe-charset=ISO-8859-1` se o arquivo não estiver em UTF-8.
+- `viacep-limit`: quantos CEPs ainda com logradouro da carga consultar no ViaCEP (1 por segundo).
+
+As três podem ser usadas juntas ou separadas, e repetir não estraga o que já foi corrigido.
 
 A evolução planejada do serviço está em `docs/specs/SPEC — Evolução do all-zip para a plataforma.md`.

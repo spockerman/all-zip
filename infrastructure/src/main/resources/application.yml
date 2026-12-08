@@ -19,11 +19,6 @@ spring:
       maximum-pool-size: 20
       minimum-idle: 5
       pool-name: all-zip
-  jpa:
-    open-in-view: false
-    show-sql: false
-    hibernate:
-      ddl-auto: none
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -35,3 +30,14 @@ all-zip:
   viacep:
     base-url: https://viacep.com.br/ws
     timeout: 3s
+    # intervalo entre consultas na correção em lote, para não sobrecarregar o ViaCEP
+    batch-pause: 1s
+  ibge:
+    municipalities-url: https://servicodados.ibge.gov.br/api/v1/localidades/municipios
+    timeout: 30s
+  # Importações (ver README). Rodam na subida e encerram a aplicação ao terminar.
+  import:
+    ibge-municipalities: false
+    cnefe-files: []
+    cnefe-charset: UTF-8
+    viacep-limit: 0
