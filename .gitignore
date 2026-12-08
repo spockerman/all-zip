@@ -39,3 +39,6 @@ build/
 .DS_Store
 ### Segredos locais ###
 .env
+
+# Arquivos de carga (CNEFE etc.), fora do Git
+/data/

@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -33,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Carga de uma amostra do CNEFE e geocodificação por número (aceite da etapa 3).
  */
 @SpringBootTest(classes = Main.class)
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import(PostgisTestcontainer.class)
 @Sql(scripts = "/seed-osasco.sql")

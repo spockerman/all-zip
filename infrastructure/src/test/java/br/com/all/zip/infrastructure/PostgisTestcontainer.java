@@ -7,7 +7,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * PostgreSQL com PostGIS real para os testes, na mesma imagem do docker-compose.
+ * PostgreSQL com PostGIS real para os testes, na mesma imagem do compose.yaml.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgisTestcontainer {

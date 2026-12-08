@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(classes = Main.class)
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import(PostgisTestcontainer.class)
 @Sql(scripts = "/seed-osasco.sql")
@@ -287,5 +289,19 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/v1/addresses/nearby").param("lat", "-23.5").param("lon", "-46.7")
                         .param("radius", "6000"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void healthAndInfoForTheOtherSystems() throws Exception {
+        mvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+        mvc.perform(get("/actuator/health/readiness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+        mvc.perform(get("/actuator/info"))
+                .andExpect(jsonPath("$.app.name").value("all-zip"));
+        mvc.perform(get("/actuator/env"))
+                .andExpect(status().isNotFound());
     }
 }

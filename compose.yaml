@@ -1,0 +1,45 @@
+# Ambiente do all-zip: PostgreSQL 18 com PostGIS (porta 5433 do host; a 5432 fica com o ecitizen)
+# e a API (porta 8084). Credenciais no arquivo .env (ver .env.example).
+#
+#   docker compose up -d postgres          # só o banco, para rodar a API pelo Maven
+#   docker compose up -d --build           # banco e API
+#   docker compose run --rm api --spring.main.web-application-type=none \
+#       --all-zip.import.cnefe-files=/data/35_SP.zip   # importação (arquivos em ./data)
+services:
+  postgres:
+    image: postgis/postgis:18-3.6
+    container_name: all-zip-postgres
+    restart: unless-stopped
+    # POSTGRES_DB, POSTGRES_USER e POSTGRES_PASSWORD vêm do .env
+    env_file:
+      - .env
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    image: all-zip-api:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-production}
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+    ports:
+      - "8084:8084"
+    volumes:
+      - ./data:/data:ro
+
+volumes:
+  postgres_data:

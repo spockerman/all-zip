@@ -206,6 +206,8 @@ CNEFE devolve o mesmo endereço.
 
 ## 8. Etapa 4: execução e implantação
 
+Status: implementada (perfis `local`, `test`, `production`; `compose.yaml` com Postgres e API; `Dockerfile`; `/actuator/health`). A implantação em servidor fica para quando A2 for decidido.
+
 - Schema inteiro em migrations Flyway em `db/migration` (P10). Dados de referência
   pequenos (estados, cidades, bairros) em migration ou carga; CEPs e CNEFE por comando de
   carga.
