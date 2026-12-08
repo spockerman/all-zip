@@ -1,5 +1,7 @@
 package br.com.all.zip.infrastructure.adapter.in.cli;
 
+import br.com.all.zip.application.addressnumber.CnefeAddressImportReport;
+import br.com.all.zip.application.addressnumber.port.in.ImportCnefeAddressesUseCase;
 import br.com.all.zip.application.city.MunicipalityImportReport;
 import br.com.all.zip.application.city.port.in.ImportMunicipalityCodesUseCase;
 import br.com.all.zip.application.zipcode.CnefeStreetRecord;
@@ -45,17 +47,24 @@ class ImportRunnerTest {
         return new ViaCepBatchReport(limit, 1, 0, 0, 0);
     };
 
+    private final List<Long> importedAddresses = new ArrayList<>();
+    private final ImportCnefeAddressesUseCase importAddresses = addresses -> {
+        calls.add("addresses");
+        addresses.forEach(a -> importedAddresses.add(a.cnefeId()));
+        return new CnefeAddressImportReport(importedAddresses.size(), 1, 1);
+    };
+
     private void run(ImportProperties properties) {
         var context = new GenericApplicationContext();
         context.refresh();
-        new ImportRunner(properties, importCodes, repair, viaCep, context, exits::incrementAndGet)
+        new ImportRunner(properties, importCodes, repair, viaCep, importAddresses, context, exits::incrementAndGet)
                 .run(new DefaultApplicationArguments());
         context.close();
     }
 
     @Test
     void doesNothingWhenNoImportIsRequested() {
-        run(new ImportProperties(false, null, null, 0));
+        run(new ImportProperties(false, null, null, null, 0));
 
         assertThat(calls).isEmpty();
         assertThat(exits).hasValue(0);
@@ -63,20 +72,33 @@ class ImportRunnerTest {
 
     @Test
     void runsEveryImportInOrderAndExits() throws IOException {
-        var file = Files.writeString(dir.resolve("SP.csv"), "CEP;NOM_SEGLOGR\n06010030;RUA X\n");
+        var file = Files.writeString(dir.resolve("SP.csv"), """
+                COD_UNICO_ENDERECO;CEP;NOM_SEGLOGR;NUM_ENDERECO;LATITUDE;LONGITUDE;NV_GEO_COORD
+                7;06010030;RUA X;12;-23.5;-46.7;1
+                """);
 
-        run(new ImportProperties(true, List.of(file), StandardCharsets.UTF_8, 5));
+        run(new ImportProperties(true, List.of(file), null, StandardCharsets.UTF_8, 5));
 
-        assertThat(calls).containsExactly("ibge", "cnefe", "viacep:5");
+        assertThat(calls).containsExactly("ibge", "cnefe", "addresses", "viacep:5");
+        assertThat(importedAddresses).containsExactly(7L);
         assertThat(repaired).containsExactly(new CnefeStreetRecord("06010030", "RUA X"));
         assertThat(exits).hasValue(1);
     }
 
     @Test
     void runsOnlyWhatWasRequested() {
-        run(new ImportProperties(false, List.of(), null, 3));
+        run(new ImportProperties(false, List.of(), null, null, 3));
 
         assertThat(calls).containsExactly("viacep:3");
         assertThat(exits).hasValue(1);
+    }
+
+    @Test
+    void cnefeAddressesCanBeSkipped() throws IOException {
+        var file = Files.writeString(dir.resolve("RJ.csv"), "CEP;NOM_SEGLOGR\n20040002;RUA Y\n");
+
+        run(new ImportProperties(false, List.of(file), false, null, 0));
+
+        assertThat(calls).containsExactly("cnefe");
     }
 }
