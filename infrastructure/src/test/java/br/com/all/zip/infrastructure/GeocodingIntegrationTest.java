@@ -82,6 +82,9 @@ class GeocodingIntegrationTest {
         var row = jdbc.sql("SELECT street_full || '|' || coalesce(number::text, '-') || '|' || number_modifier "
                         + "FROM address_numbers WHERE cnefe_id = 900005").query(String.class).single();
         assertThat(row).isEqualTo("RUA FELIPE ANTONIO DE SOUZA|-|SN");
+        assertThat(jdbc.sql("SELECT number_modifier FROM address_numbers WHERE cnefe_id = 900002")
+                .query(String.class).single())
+                .isEqualTo("PORTAO DE FERRO AO LADO DA PORTEIRA DE MADEIRA - APTO 2");
     }
 
     @Test
