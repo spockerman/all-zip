@@ -14,7 +14,8 @@ public record ZipCodeResponse(
         Place city,
         StateRef state,
         Integer ddd,
-        Location location
+        Location location,
+        boolean suspect
 ) {
 
     public record IdName(Integer id, String name) {
@@ -31,7 +32,7 @@ public record ZipCodeResponse(
 
     ZipCodeResponse withLocation(Location newLocation) {
         return new ZipCodeResponse(zipCode, street, streetDetail, streetSource, district, city, state, ddd,
-                newLocation);
+                newLocation, suspect);
     }
 
     static ZipCodeResponse from(ZipCodeAddress a) {
@@ -46,6 +47,7 @@ public record ZipCodeResponse(
                         : new StateRef(a.state().id(), a.state().ibgeCode(), a.state().initials(), a.state().name()),
                 a.ddd(),
                 a.location() == null ? null : new Location(a.location().latitude(), a.location().longitude(),
-                        LocationPrecision.ZIP_CODE.name(), a.locationSource().name()));
+                        LocationPrecision.ZIP_CODE.name(), a.locationSource().name()),
+                a.suspect());
     }
 }

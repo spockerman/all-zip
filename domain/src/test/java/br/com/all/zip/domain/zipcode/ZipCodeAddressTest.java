@@ -24,6 +24,23 @@ class ZipCodeAddressTest {
     }
 
     @Test
+    void zipCodeOutsideTheStateRangeIsSuspect() {
+        var sp = new ZipCodeAddress.StateRef(26, "35", "SP", "São Paulo");
+        var cabreuva = new ZipCodeAddress.CityRef(1, "3508603", "Cabreúva");
+
+        var typo = new ZipCodeAddress(1, ZipCode.of("31317-200"), "Estrada", null, DataSource.CNEFE, null,
+                cabreuva, sp, null, null, null);
+        var ok = new ZipCodeAddress(2, ZipCode.of("13315-000"), "Estrada", null, DataSource.CNEFE, null,
+                cabreuva, sp, null, null, null);
+        var withoutState = new ZipCodeAddress(3, ZipCode.of("31317-200"), "Estrada", null, DataSource.CNEFE,
+                null, cabreuva, null, null, null, null);
+
+        assertThat(typo.suspect()).isTrue();
+        assertThat(ok.suspect()).isFalse();
+        assertThat(withoutState.suspect()).isFalse();
+    }
+
+    @Test
     void validatesRequiredFields() {
         var zip = ZipCode.of("06010010");
         assertThatThrownBy(() -> new ZipCodeAddress(1, null, "Rua", null, DataSource.CNEFE, null, OSASCO,

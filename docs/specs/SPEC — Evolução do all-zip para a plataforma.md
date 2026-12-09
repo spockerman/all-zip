@@ -24,6 +24,7 @@ geoposicionamento (`ecitizen/docs/specs/SPEC — Uso de base de endereços no eC
 | 08/12/2026 | Portas locais: Postgres do all-zip fora da porta padrão, na **5433**; API na **8084** |
 | 08/12/2026 | Autenticação pelo kerberos feita agora (etapa 5), pedido do Sandro |
 | 08/12/2026 | CEPs do CNEFE que não existem na base são criados a partir do CNEFE (Z13 da spec do ecitizen): logradouro e cidade mais frequentes, centro dos endereços, sem bairro (`all-zip.import.cnefe-zip-codes`) |
+| 09/12/2026 | CEP fora da faixa de CEP da UF da cidade (erro de digitação na origem) fica na base e sai na API com `suspect: true`; nada é apagado |
 
 ## 3. Escopo
 
