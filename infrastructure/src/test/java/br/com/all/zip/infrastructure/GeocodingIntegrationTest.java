@@ -89,7 +89,9 @@ class GeocodingIntegrationTest {
                 .andExpect(jsonPath("$.city.name").value("Osasco"))
                 .andExpect(jsonPath("$.ddd").value(11))
                 .andExpect(jsonPath("$.location.source").value("CNEFE"))
-                .andExpect(jsonPath("$.location.latitude").value(closeTo(-23.54, 0.00001)));
+                .andExpect(jsonPath("$.location.latitude").value(closeTo(-23.54, 0.00001)))
+                // 99999-999 é faixa do RS: o CEP fica na base, mas marcado como suspeito
+                .andExpect(jsonPath("$.suspect").value(true));
         mvc.perform(get("/api/v1/geocode").param("zipCode", "99999999").param("number", "10"))
                 .andExpect(jsonPath("$.location.precision").value("ADDRESS"));
     }

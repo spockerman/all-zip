@@ -66,6 +66,7 @@ class ApiIntegrationTest {
             mvc.perform(get("/api/v1/zip-codes/{cep}", cep))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.zipCode").value("06010-010"))
+                    .andExpect(jsonPath("$.suspect").value(false))
                     .andExpect(jsonPath("$.street").value("Rua Felipe Ant"))
                     .andExpect(jsonPath("$.streetSource").value("LEGACY_SEED"))
                     .andExpect(jsonPath("$.district.name").value("Centro"))

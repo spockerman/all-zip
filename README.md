@@ -153,6 +153,8 @@ java -jar $JAR --spring.main.web-application-type=none \
   (logradouro e cidade mais frequentes, coordenada no centro dos endereços, DDD dos outros CEPs da
   cidade, sem bairro, porque o CNEFE não informa o bairro). Roda sozinho depois de carregar endereços do CNEFE;
   `=true` roda sem arquivos, com os endereços já carregados; `=false` desliga. Repetir não duplica.
+  O CEP criado cuja faixa não bate com a UF da cidade (ex.: 31317-200, faixa de MG, ligado a Cabreúva/SP)
+  não é descartado: a API devolve `"suspect": true` (vale para qualquer CEP da base). Faixas em `StateZipCodeRanges`.
 - `viacep-limit`: quantos CEPs ainda com logradouro da carga consultar no ViaCEP (1 por segundo).
 
 As três podem ser usadas juntas ou separadas, e repetir não estraga o que já foi corrigido.

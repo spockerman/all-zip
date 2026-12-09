@@ -36,6 +36,14 @@ public record ZipCodeAddress(
         }
     }
 
+    /**
+     * CEP suspeito: fora da faixa de CEP da UF da cidade (ver {@link StateZipCodeRanges}). Continua na base;
+     * quem consome decide se avisa o usuário.
+     */
+    public boolean suspect() {
+        return state != null && StateZipCodeRanges.isOutOfRange(state.initials(), zipCode);
+    }
+
     public ZipCodeAddress withStreet(String newStreet, String newDetail, DataSource source) {
         return new ZipCodeAddress(id, zipCode, newStreet, newDetail, source, district, city, state,
                 location, locationSource, ddd);
